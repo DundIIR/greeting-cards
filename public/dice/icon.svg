@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Дайсы таверны — обсидиан</title>
+  <defs>
+    <radialGradient id="bg" cx=".28" cy=".18" r=".92" gradientUnits="objectBoundingBox"><stop stop-color="#504032"/><stop offset=".48" stop-color="#252822"/><stop offset="1" stop-color="#101612"/></radialGradient>
+    <linearGradient id="edge" x2=".95" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#ffdea0"/><stop offset=".35" stop-color="#bf9960"/><stop offset=".72" stop-color="#82643f"/><stop offset="1" stop-color="#e4b774"/></linearGradient>
+    <linearGradient id="face" x1="0%" y1="0%" x2="95%" y2="100%"><stop stop-color="#45433f"/><stop offset=".39" stop-color="#28282a"/><stop offset="1" stop-color="#141d20"/></linearGradient>
+    <linearGradient id="upper" x1="3%" y1="0%" x2="92%" y2="85%"><stop stop-color="#9d8365"/><stop offset=".35" stop-color="#655c51"/><stop offset="1" stop-color="#373735"/></linearGradient>
+    <linearGradient id="gold" x1="5%" y1="12%" x2="80%" y2="99%"><stop stop-color="#fff0b8"/><stop offset=".52" stop-color="#e5c082"/><stop offset=".83" stop-color="#cba366"/><stop offset="1" stop-color="#f0d39a"/></linearGradient>
+    <radialGradient id="shadow"><stop stop-color="#070b0a" stop-opacity=".85"/><stop offset="1" stop-color="#0a100e" stop-opacity="0"/></radialGradient>
+  </defs>
+  <path fill="url(#bg)" d="M0 0h512v512H0z"/><ellipse cx="263" cy="413" rx="157" ry="32" fill="url(#shadow)"/>
+  <g id="stone" stroke="url(#edge)" stroke-linejoin="round" stroke-width="2.7">
+    <path d="M254 64 411 149 435 322 288 432 107 367 79 183Z" fill="#22292a" stroke-width="5"/>
+    <path d="m254 64-91 95-84 24Z" fill="#8a7863"/>
+    <path d="m254 64 108 90-199 5Z" fill="url(#upper)"/>
+    <path d="m254 64 157 85-49 5Z" fill="#46413a"/>
+    <path d="m79 183 84-24-56 208Z" fill="#423f37"/>
+    <path d="m163 159 99 180-155 28Z" fill="#2a302f"/>
+    <path d="m163 159 199-5-100 185Z" fill="url(#face)"/>
+    <path d="m362 154 49-5 24 173Z" fill="#555048"/>
+    <path d="m362 154 73 168-173 17Z" fill="#323937"/>
+    <path d="m107 367 155-28 26 93Z" fill="#171d1d"/>
+    <path d="m262 339 173-17-147 110Z" fill="#242c29"/>
+    <path d="m158 161 95-94 106 86" fill="none" stroke="#ffe0a6" stroke-width="3.3" opacity=".8"/>
+  </g>
+  <!-- Hand-drawn engraved numerals, no font or external image dependency. -->
+  <g fill="url(#gold)" transform="translate(0 1)">
+    <path d="M209 214c1-14 11-23 27-23 16 0 26 8 26 20 0 12-9 20-20 29l-15 13h20c5 0 8-2 10-7h4l-3 17h-52v-5l26-25c9-9 14-16 14-23s-4-12-11-12c-9 0-15 7-17 17Z"/>
+    <path fill-rule="evenodd" d="M292 191c16 0 27 14 27 36s-11 38-28 38c-16 0-27-15-27-37 0-21 11-37 28-37Zm-1 6c-8 0-13 12-13 30s5 32 14 32 13-13 13-31c0-19-5-31-14-31Z"/>
+  </g>
+</svg>

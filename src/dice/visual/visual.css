@@ -1,0 +1,122 @@
+.tv-die {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  min-width: 0;
+  min-height: 0;
+  pointer-events: none;
+}
+.tv-die canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.tv-die-fallback {
+  display: none;
+}
+.tv-die[data-fallback="true"] canvas {
+  display: none;
+}
+.tv-die[data-fallback="true"] .tv-die-fallback {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  width: 90%;
+  margin: auto;
+  background: #243d37;
+  color: #f8dfac;
+  clip-path: polygon(50% 0, 94% 24%, 91% 76%, 50% 100%, 8% 76%, 6% 25%);
+  font:
+    600 1.65rem Georgia,
+    serif;
+}
+.tv-roll-stage {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: 100%;
+  max-height: 210px;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-content: center;
+  align-items: center;
+  justify-items: center;
+  container-type: size;
+}
+.tv-roll-stage .tv-roll-seat {
+  position: relative;
+  width: min(100%, 100cqh);
+  min-width: 0;
+  aspect-ratio: 1;
+}
+.tv-roll-stage[data-count="1"] {
+  grid-template-columns: 1fr;
+}
+.tv-roll-stage[data-count="1"] .tv-roll-seat {
+  max-width: 176px;
+}
+.tv-roll-stage[data-count="2"],
+.tv-roll-stage[data-count="4"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.tv-roll-stage[data-count="2"] .tv-roll-seat {
+  max-width: 128px;
+}
+.tv-roll-stage:is([data-count="4"], [data-count="5"], [data-count="6"])
+  .tv-roll-seat {
+  width: min(100%, 49cqh);
+  max-width: 94px;
+}
+.tv-roll-stage .tv-roll-seat[data-choice="other"] {
+  opacity: 0.66;
+}
+.tv-kept {
+  position: absolute;
+  bottom: 2%;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font:
+    600 10px Georgia,
+    serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fff0c5;
+  text-shadow: 0 1px 3px #20160a;
+}
+.tv-extras {
+  position: absolute;
+  right: 4%;
+  bottom: 4%;
+  border: 1px solid #c5a36677;
+  border-radius: 20px;
+  padding: 2px 6px;
+  background: #1a221adb;
+  color: #f8ddb1;
+  font:
+    600 12px Georgia,
+    serif;
+}
+
+/* Clickable only on the settled die seats, never in the felt around them.
+ * The native disabled button retains the same dimensions and illustration. */
+.tv-roll-stage button.tv-roll-seat {
+  display: block;
+  padding: 0;
+  border: none;
+  background: transparent;
+  margin: 0;
+  box-sizing: border-box;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.tv-roll-stage button.tv-roll-seat:disabled {
+  cursor: default;
+  opacity: 1;
+}
+.tv-roll-stage button.tv-roll-seat:disabled[data-choice="other"] {
+  opacity: 0.66;
+}

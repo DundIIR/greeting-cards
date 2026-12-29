@@ -1,0 +1,115 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { cardConfig } from "../src/scenes/config.ts";
+import { fresh, transition, storageKey, unpack } from "../src/engine/progress.ts";
+import { createSession } from "../src/engine/session.ts";
+import { prepareDiceDeparture } from "../src/engine/dice-departure.ts";
+import { diceOrigin } from "../src/dice/origin.ts";
+const card=cardConfig;
+const next=(p)=>transition(card,p,{type:"next",from:p.sceneId});
+function reach(id) {
+  let p=fresh(card,false);
+  while (p.sceneId!==id) {
+    const scene=card.scenes.find(s=>s.id===p.sceneId);
+    if(scene.requires) p=transition(card,p,{type:"mark",id:scene.requires});
+    p=next(p);
+  }
+  return p;
+}
+test("dice can only be collected after the forced die or from completed keepsakes, never from an unrolled or unrelated scene",()=>{
+  const p=reach("die");
+  assert.equal(prepareDiceDeparture(card,p,"die"),null);
+  const rolled=transition(card,p,{type:"mark",id:"rolled"});
+  const after=prepareDiceDeparture(card,rolled,"die");
+  assert.equal(after.sceneId,"parcel-iii");
+  assert.equal(after.furthestId,"parcel-iii");
+  assert.deepEqual(after.gifts,["ring","vitality"]);
+  assert.ok(after.flags.includes("rolled"));
+  assert.equal(after.sound,false);
+  assert.equal(prepareDiceDeparture(card,after,"die"),null);
+  assert.equal(prepareDiceDeparture(card,reach("pact"),"pact"),null);
+  assert.equal(prepareDiceDeparture(card,after,"keepsakes"),null);
+  assert.ok(!after.gifts.includes("deck"));
+  assert.deepEqual(next(after).gifts,["ring","vitality","deck"]); // parcel III actual confirmation
+});
+test("successful cross-document checkpoint persists next scene for a fresh scan without a third physical gift",()=>{
+  const mem=new Map(),api=()=>({getItem:k=>mem.get(k)??null,setItem:(k,v)=>mem.set(k,v)});
+  const a=createSession(card,api,false,()=>transition(card,reach("die"),{type:"mark",id:"rolled"}));
+  assert.equal(a.checkpoint(p=>prepareDiceDeparture(card,p,"die")),"saved");
+  const b=createSession(card,api);
+  assert.equal(b.snapshot().sceneId,"parcel-iii");
+  assert.deepEqual(b.snapshot().gifts,["ring","vitality"]);
+  assert.equal(a.checkpoint(p=>prepareDiceDeparture(card,p,"die")),"stale");
+  assert.equal(unpack(card,mem.get(storageKey(card))).sceneId,"parcel-iii");
+});
+test("storage-denied checkpoint must leave the existing card and two opened gifts intact",()=>{
+  const denied=()=>({getItem:()=>null,setItem:()=>{throw Error("quota")}});
+  const p=transition(card,reach("die"),{type:"mark",id:"rolled"});
+  const a=createSession(card,denied,false,()=>p);
+  assert.equal(a.checkpoint(s=>prepareDiceDeparture(card,s,"die")),"unavailable");
+  assert.equal(a.snapshot(),p);
+});
+test("final menu and archive die return to keepsakes; replay retains previous physical gifts",()=>{
+  const end=reach("keepsakes");
+  assert.equal(end.completed,true);
+  assert.equal(prepareDiceDeparture(card,end,"keepsakes"),end);
+  const archive={...transition(card,end,{type:"go",id:"die"}),data:{archiveReturn:true}};
+  const resumed=prepareDiceDeparture(card,archive,"die");
+  assert.equal(resumed.sceneId,"keepsakes");
+  assert.equal(resumed.data.archiveReturn,false);
+  assert.deepEqual(resumed.gifts,["ring","vitality","deck"]);
+  const replay={...archive,data:{replaying:true,archiveReturn:false}};
+  assert.equal(prepareDiceDeparture(card,replay,"die").sceneId,"parcel-iii");
+});
+test("direct dice opens independently; origin links are allowlisted, base-safe and preview-only in development",()=>{
+  assert.equal(diceOrigin("","/sub/").fromGreeting,false);
+  assert.deepEqual(diceOrigin("?from=https://elsewhere.test/","/"),{fromGreeting:false,preview:false,separate:false,returnPath:undefined});
+  assert.equal(diceOrigin("?from=winter-tavern","/sub/").returnPath,"/sub/c/winter-tavern/?resume=dice");
+  assert.equal(diceOrigin("?from=winter-tavern&preview=1","/",false).returnPath,"/c/winter-tavern/?resume=dice");
+  assert.equal(diceOrigin("?from=winter-tavern&preview=1","/",true).returnPath,"/c/winter-tavern/?resume=dice&debug=1");
+  assert.equal(diceOrigin("?from=winter-tavern&separate=1","/").separate,true);
+  assert.equal(diceOrigin("?from=winter-tavern&preview=1","/",true).preview,true);
+  assert.equal(diceOrigin("?from=winter-tavern&preview=1","/",false).preview,false);
+  assert.equal(diceOrigin("?preview=1","/",true).preview,false);
+});
+import { canReturnToBookmarks, returnToBookmarks } from "../src/scenes/bookmarks.ts";
+import { createDiceStore, DICE_STORAGE_KEY } from "../src/dice/storage.ts";
+import { roll, single } from "../src/dice/model.ts";
+test("bookmark icon is accessible only for completed replay/archive; return clears both modes without losing gifts",()=>{
+  const die=reach("die");
+  assert.equal(canReturnToBookmarks(card,die),false);
+  assert.equal(returnToBookmarks(card,die,"die"),die);
+  const finished=reach("keepsakes");
+  assert.equal(canReturnToBookmarks(card,finished),false);
+  const replay=transition(card,finished,{type:"replay"});
+  assert.equal(replay.sceneId,"threshold");
+  assert.equal(canReturnToBookmarks(card,replay),true);
+  assert.equal(returnToBookmarks(card,replay,"die"),replay);
+  const returned=returnToBookmarks(card,replay,"threshold");
+  assert.equal(returned.sceneId,"keepsakes");
+  assert.equal(returned.data.replaying,false);
+  assert.equal(returned.data.archiveReturn,false);
+  assert.deepEqual(returned.gifts,finished.gifts);
+  for(const id of ["deck-story","die","globe"]){
+    const archive={...transition(card,finished,{type:"go",id}),data:{archiveReturn:true,hp:18}};
+    assert.equal(canReturnToBookmarks(card,archive),true);
+    const back=returnToBookmarks(card,archive,id);
+    assert.equal(back.sceneId,"keepsakes");
+    assert.equal(back.data.archiveReturn,false);
+    assert.equal(back.data.hp,18);
+  }
+});
+test("development preview dice claim, rolls, mute and clearing never affect actual gift or history",()=>{
+  const mem=new Map(),api=()=>({getItem:k=>mem.get(k)??null,setItem:(k,v)=>mem.set(k,v)});
+  const normal=createDiceStore(api),preview=createDiceStore(api,true);
+  preview.claimDice();preview.recordRoll(roll(single("d4")));preview.updateDiceSettings({sound:false});
+  assert.equal(mem.has(DICE_STORAGE_KEY),false);
+  assert.equal(mem.has(DICE_STORAGE_KEY+":preview"),true);
+  assert.equal(normal.getDiceState().claimed,false);
+  assert.equal(normal.getDiceState().history.length,0);
+  assert.equal(normal.getDiceState().settings.sound,true);
+  normal.claimDice();normal.recordRoll(roll(single("d6")));preview.clearDiceHistory();
+  assert.equal(normal.getDiceState().history.length,1);
+  assert.equal(preview.getDiceState().history.length,0);
+  assert.equal(createDiceStore(api,true).getDiceState().settings.sound,false);
+});

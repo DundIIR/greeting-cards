@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="960" viewBox="0 0 560 960">
+  <defs>
+    <filter id="grain" x="0" y="0" width="1" height="1" filterUnits="objectBoundingBox">
+      <feTurbulence type="fractalNoise" baseFrequency=".025 .48" numOctaves="3" seed="12"/>
+      <feColorMatrix type="matrix" values=".4 0 0 0 .11 0 .32 0 0 .065 0 0 .25 0 .026 0 0 0 .23 0"/>
+      <feBlend in2="SourceGraphic" mode="multiply"/>
+    </filter>
+    <linearGradient id="oak" x2="0" y2="1">
+      <stop stop-color="#4c3221"/><stop offset=".46" stop-color="#322117"/><stop offset="1" stop-color="#211711"/>
+    </linearGradient>
+  </defs>
+  <rect width="560" height="960" fill="url(#oak)"/>
+  <rect width="560" height="960" fill="#795431" filter="url(#grain)" opacity=".37"/>
+  <g stroke="#130d09" fill="none" opacity=".36"><path d="M0 158q220 3 560 -7M0 365q270 -4 560 1M0 604q260 2 560 -1M0 810q290 -2 560 8" stroke-width="1.8"/></g>
+  <g stroke="#98714a" fill="none" opacity=".18" stroke-width=".8">
+    <path d="M-20 37C97 21 146 55 275 43s199-21 330 5M0 60C126 37 190 70 308 64s168-12 252 8M0 94q129 11 213 1t158 7q75 9 189-11M0 122q106-11 195 7t191-4 174-5M0 183q82 9 155 2t153 3 252 1M0 214c77-14 145 22 230 7S421 193 560 223M0 266c172 11 212-26 350 0s155 7 210 2M0 319q170 9 275 0t285 5M0 400q192-4 286 8t274-2M0 463c115 10 199-23 302-8s135 29 258 5M0 510q100 6 186-6t167 17 207-6M0 580q138-20 244-1t316-6M0 658q153 12 254-1t306 3M0 701q121-15 203 4t357 0M0 767q136-12 270-1t290-6M0 854q166-12 287 3t273-6M0 919q162 8 300-5t260 3"/>
+    <path d="M-10 237q129-10 181 1 86 13 149-4 88-26 250-4M-2 443q187-37 294 0c62 22 138 9 269-8M-10 736q129-12 195 1t190 0 195-3"/>
+  </g>
+  <g fill="#c69458" opacity=".09"><path d="M0 161h560v1H0zm0 207h560v1H0zm0 239h560v1H0zm0 205h560v1H0z"/></g>
+</svg>

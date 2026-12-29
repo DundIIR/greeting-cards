@@ -1,0 +1,35 @@
+{
+  "name": "interactive-greeting-cards",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5173",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4173",
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "lint": "oxlint --react-plugin src vite.config.ts",
+    "test:unit": "node --experimental-strip-types --test tests/*.test.mjs",
+    "qa:browser": "node tests/browser-qa.mjs",
+    "qa:dice": "node tests/dice-browser-qa.mjs",
+    "qa:dice:integration": "node tests/dice-browser-integration.mjs"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "oxlint": "1.100.0",
+    "prettier": "3.10.3",
+    "typescript": "7.1.2",
+    "vite": "8.4.6"
+  }
+}

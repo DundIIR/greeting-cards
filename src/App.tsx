@@ -1,0 +1,326 @@
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ComponentType,
+  type MouseEvent as ReactMouseEvent,
+} from "react";
+import { isCarryover, type Tap } from "./engine/gesture-fence";
+import { StoryShell } from "./ui";
+import { rendererFor } from "./engine/renderers";
+import { setAudioEnabled, setAudioScene, playEffect } from "./audio";
+import { cards } from "./engine/registry";
+import type { CardConfig, Progress, SceneContentProps } from "./engine/types";
+import { transition, type Action } from "./engine/progress";
+import { createSession } from "./engine/session";
+import { prepareDiceDeparture } from "./engine/dice-departure";
+import { canReturnToBookmarks, returnToBookmarks } from "./scenes/bookmarks";
+import { previewAt } from "./engine/preview";
+import { greeting } from "./scenes/copy";
+
+const Workshop = import.meta.env.DEV
+  ? lazy(() => import("./engine/DebugPanel"))
+  : null;
+const store = () => window.localStorage;
+const labels = greeting.global;
+function Station({ missing = false }: { missing?: boolean }) {
+  useEffect(() => { document.title = labels.station.label; }, []);
+  return (
+    <main className="gc-station">
+      <span aria-hidden="true" className="gc-seal">
+        ✧
+      </span>
+      <div className="gc-label">{labels.station.label}</div>
+      <h1>{missing ? labels.station.missingTitle : labels.station.title}</h1>
+      <p>
+        {missing
+          ? labels.station.missingDescription
+          : labels.station.description}
+      </p>
+    </main>
+  );
+}
+function DiceStorageDialog({ onClose, url }: { onClose: () => void; url: string }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (el && !el.open) el.showModal();
+    return () => { if (el?.open) el.close(); };
+  }, []);
+  return <dialog className="gc-dialog" ref={ref} aria-labelledby="gc-dice-warning" onCancel={(event) => { event.preventDefault();onClose(); }}>
+    <h2 id="gc-dice-warning">{labels.diceStorageWarning.title}</h2>
+    <p>{labels.diceStorageWarning.description}</p>
+    <button className="gc-button" onClick={onClose}>{labels.diceStorageWarning.stayAction}</button>
+    <button className="gc-button gc-quiet" onClick={() => { window.open(url,"_blank","noopener");onClose(); }}>{labels.diceStorageWarning.newTabAction}</button>
+  </dialog>;
+}
+function CardStage({
+  card,
+  Content,
+}: {
+  card: CardConfig;
+  Content: ComponentType<SceneContentProps>;
+}) {
+  const params = new URLSearchParams(location.search);
+  const debug = import.meta.env.DEV && params.get("debug") === "1";
+  const returningDice = params.get("resume") === "dice" && card.slug === "winter-tavern";
+  const diceURL = `${import.meta.env.BASE_URL}dice/?from=winter-tavern${debug ? "&preview=1" : ""}`;
+  const [session] = useState(() =>
+    createSession(card, store, debug, (saved: Progress) => {
+      if (import.meta.env.DEV && debug && params.get("scene"))
+        return previewAt(card, params.get("scene")!, saved);
+      if (!debug && saved.completed && saved.data.replaying !== true)
+        return {
+          ...saved,
+          sceneId: card.scenes.at(-1)!.id,
+          data: { ...saved.data, archiveReturn: false },
+        };
+      return saved;
+    }),
+  );
+  const p = useSyncExternalStore(session.subscribe, session.snapshot);
+  const setP = session.apply;
+  const [resume, setResume] = useState(
+    () =>
+      (!debug || returningDice) &&
+      (returningDice || !p.completed || p.data.replaying === true) &&
+      p.furthestId !== card.scenes[0].id,
+  );
+  const [replay, setReplay] = useState(0),
+    [diceWarning, setDiceWarning] = useState(false);
+  const index = card.scenes.findIndex((s) => s.id === p.sceneId),
+    scene = card.scenes[index];
+  const armed = useRef(false);
+  const firstFocus = useRef(true);
+  const lastTap = useRef<Tap | null>(null);
+  const soundAvailable =
+    typeof window.AudioContext === "function" ||
+    typeof (window as Window & { webkitAudioContext?: typeof AudioContext })
+      .webkitAudioContext === "function";
+  const guard = (e: ReactMouseEvent<HTMLDivElement>) => {
+    const button =
+      e.target instanceof Element ? e.target.closest("button") : null;
+    // A preference is not browser autoplay permission. First trusted click arms
+    // the soundtrack except a deliberate click of the sound control itself.
+    if (e.nativeEvent.isTrusted && p.sound && soundAvailable && !armed.current &&
+      !button?.closest(".shell-tool--sound, .gc-debug")) {
+      setAudioEnabled(true);
+      armed.current = true;
+    }
+    if (!button || e.detail === 0 || button.closest(".gc-debug")) return;
+    const modal = document.querySelector<HTMLDialogElement>("dialog[open]");
+    const at = performance.now(),
+      tap = {
+        at,
+        x: e.clientX,
+        y: e.clientY,
+        view: [
+          p.sceneId,
+          p.flags.join(";"),
+          resume,
+          diceWarning,
+          replay,
+          modal ? modal.getAttribute("aria-labelledby") || modal.id || "dialog" : "",
+        ].join("|"),
+      };
+    const last = lastTap.current;
+    if (isCarryover(last, tap)) {
+      if (last) lastTap.current = { ...last, at };
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+    lastTap.current = tap;
+  };
+  const dispatch = useCallback(
+    (a: Action) => setP((old) => transition(card, old, a)),
+    [card, setP],
+  );
+  useEffect(() => {
+    const sync = () => session.sync();
+    const onStorage = (evt: StorageEvent) => {
+      if (evt.key === null || evt.key === session.key) sync();
+    };
+    const onVisible = () => {
+      if (!document.hidden) sync();
+    };
+    window.addEventListener("storage", onStorage);
+    window.addEventListener("focus", sync);
+    window.addEventListener("pageshow", sync);
+    document.addEventListener("visibilitychange", onVisible);
+    sync();
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("focus", sync);
+      window.removeEventListener("pageshow", sync);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [session]);
+  useEffect(() => {
+    if (!p.sound) { armed.current = false; setAudioEnabled(false); }
+  }, [p.sound]);
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    if (firstFocus.current) {
+      firstFocus.current = false;
+      return;
+    }
+    const el = document.querySelector<HTMLElement>(
+      "[data-scene-heading],.scene-title,main h1,main h2",
+    );
+    if (el) {
+      el.setAttribute("tabindex", "-1");
+      el.focus({ preventScroll: true });
+    }
+  }, [p.sceneId, resume, replay]);
+  useEffect(() => {
+    document.title = card.title;
+  }, [card.title]);
+  useEffect(() => {
+    setAudioScene(p.sceneId);
+  }, [p.sceneId]);
+  useEffect(
+    () => () => {
+      setAudioEnabled(false);
+    },
+    [],
+  );
+  const toggle = () => {
+    if (!soundAvailable) return;
+    const value = !p.sound;
+    setAudioEnabled(value);
+    armed.current = value;
+    dispatch({ type: "sound", value });
+  };
+  const clearResumeMarker = (restarting = false) => {
+    const url = new URL(location.href);
+    url.searchParams.delete("resume");
+    if (restarting && debug) url.searchParams.delete("scene");
+    if (url.href !== location.href) history.replaceState(history.state, "", url);
+  };
+  const restart = () => {
+    clearResumeMarker(true);
+    setResume(false);
+    setP((old) => transition(card, old, { type: old.completed ? "replay" : "reset" }));
+    setReplay((k) => k + 1);
+  };
+  const back = () => {
+    dispatch({ type: "back", from: scene.id });
+  };
+  const openDice = () => {
+    const result = session.checkpoint((old) => prepareDiceDeparture(card, old, scene.id));
+    if (result === "saved") window.open(diceURL, "_blank", "noopener");
+    else if (result === "unavailable") setDiceWarning(true);
+  };
+  const effect = useCallback(
+    (id: string) => {
+      if (armed.current && p.sound) playEffect(id);
+    },
+    [p.sound],
+  );
+  return (
+    <div style={{ display: "contents" }} onClickCapture={guard}>
+      {resume &&
+      (returningDice || !p.completed || p.data.replaying === true) &&
+      p.furthestId !== card.scenes[0].id ? (
+        <main className="gc-station">
+          <span aria-hidden="true" className="gc-seal">
+            ✧
+          </span>
+          <div className="gc-label">{labels.resume.kicker}</div>
+          <h1>{returningDice ? labels.resume.diceTitle : labels.resume.title}</h1>
+          <p>{returningDice ? labels.resume.diceDescription : labels.resume.description}</p>
+          <button
+            className="gc-button"
+            onClick={() => {
+              if (soundAvailable && p.sound) {
+                setAudioEnabled(true);
+                armed.current = true;
+              }
+              setResume(false);
+              clearResumeMarker();
+            }}
+          >
+            {labels.resume.continueAction}
+          </button>
+          <button
+            className="gc-button gc-quiet"
+            onClick={restart}
+          >
+            {labels.resume.restartAction}
+          </button>
+        </main>
+      ) : (
+        <StoryShell
+          labels={labels.header}
+          onBack={index > 0 ? back : undefined}
+          onBookmarks={canReturnToBookmarks(card, p) ? () => setP((old) => returnToBookmarks(card, old, scene.id)) : undefined}
+          sound={p.sound}
+          soundAvailable={soundAvailable}
+          onSound={toggle}
+        >
+          <Content
+            key={scene.id + ":" + replay}
+            scene={scene}
+            progress={p}
+            next={() => dispatch({ type: "next", from: scene.id })}
+            back={back}
+            go={(id) => dispatch({ type: "go", id })}
+            restart={restart}
+            mark={(id) => dispatch({ type: "mark", id })}
+            setData={(key, value) => dispatch({ type: "data", key, value })}
+            effect={effect}
+            openDice={card.slug === "winter-tavern" ? openDice : undefined}
+          />
+        </StoryShell>
+      )}
+      {diceWarning && <DiceStorageDialog onClose={() => setDiceWarning(false)} url={`${diceURL}&separate=1`} />}
+      {import.meta.env.DEV && debug && Workshop && (
+        <Suspense fallback={null}>
+          <Workshop
+            card={card}
+            progress={p}
+            go={(id) => {
+              setP((old) => previewAt(card, id, old));
+              setReplay((k) => k + 1);
+            }}
+            reset={() => {
+              dispatch({ type: "reset" });
+              setReplay((k) => k + 1);
+            }}
+            replay={() => {
+              setP((old) => previewAt(card, old.sceneId, old));
+              setReplay((k) => k + 1);
+            }}
+            soundAvailable={soundAvailable}
+            toggle={toggle}
+            sound={p.sound}
+          />
+        </Suspense>
+      )}
+    </div>
+  );
+}
+export default function App() {
+  const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+  const path = location.pathname;
+  if (base && path !== base && !path.startsWith(base + "/"))
+    return <Station missing />;
+  const route = path
+    .slice(base.length)
+    .replace(/\/index\.html$/, "/")
+    .replace(/\/+$/, "");
+  if (!route) return <Station />;
+  const m = /^\/c\/([a-z0-9-]+)$/.exec(route);
+  const card = m && cards.find((c) => c.slug === m[1]);
+  return card ? (
+    <CardStage key={card.id} card={card} Content={rendererFor(card.id)} />
+  ) : (
+    <Station missing />
+  );
+}

@@ -1,0 +1,32 @@
+{
+  "id": "./",
+  "name": "Дайсы таверны",
+  "short_name": "Дайсы",
+  "description": "Семь драгоценных дайсов за столом таверны. Личные броски и история без регистрации.",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#18251e",
+  "theme_color": "#18251e",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

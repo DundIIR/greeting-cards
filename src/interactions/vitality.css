@@ -1,0 +1,156 @@
+.gc-hp .gc-hp__meter {
+  position: relative;
+  width: min(94%, 276px);
+  aspect-ratio: 320 / 198;
+  margin-inline: auto;
+}
+.scene-page .gc-hp .gc-hp__meter {
+  width: min(94%, 276px, calc(100cqh * 320 / 198));
+}
+.gc-hp__artwork {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  display: block;
+}
+.gc-hp__graduation {
+  stroke: #5f5444;
+}
+.gc-hp__graduation--lit {
+  stroke: #d69e58;
+}
+.gc-hp__controls {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: block;
+}
+.gc-hp__controls .gc-hp__key {
+  position: absolute;
+  width: max(44px, 17%);
+  height: max(44px, 27.47%);
+  aspect-ratio: 1;
+  top: 73.23%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  box-sizing: border-box;
+  pointer-events: auto;
+  color: #ffe7b0;
+  font-family: Georgia, serif;
+  font-size: 23px;
+  line-height: 1;
+  opacity: 1;
+  outline: none;
+}
+.gc-hp__key--decrease {
+  left: 15.94%;
+}
+.gc-hp__key--increase {
+  left: 84.06%;
+}
+.gc-hp__key span {
+  width: 80%;
+  height: 80%;
+  min-width: 30px;
+  min-height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #ffe8b6;
+  background: radial-gradient(
+    ellipse at 32% 21%,
+    #c7995d,
+    #795031 46%,
+    #4a2d20 88%
+  );
+  box-shadow:
+    inset 0 1px 1px #f4d396ad,
+    inset 0 -2px 3px #20160dad,
+    0 1px 1px #170e08;
+  border: 1px solid #c4975a;
+  text-shadow: 0 1px 1px #0f0903;
+  transition:
+    transform 100ms,
+    box-shadow 100ms,
+    background-color 100ms;
+}
+.gc-hp__key:active:not(:disabled) span {
+  transform: translateY(1px) scale(0.96);
+  box-shadow:
+    inset 0 2px 3px #201409c2,
+    inset 0 -1px 1px #b58b53;
+}
+.gc-hp__controls .gc-hp__key:disabled {
+  opacity: 1;
+}
+.gc-hp__key:disabled span {
+  color: #9c8061;
+  border-color: #89613d;
+  background: radial-gradient(
+    ellipse at 32% 21%,
+    #8d633d,
+    #65452d 46%,
+    #482b20 88%
+  );
+}
+.gc-hp__announcement {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+  margin: 0;
+  padding: 0;
+}
+.gc-hp__pulse {
+  animation: hp-meter-pulse 0.62s ease-out both;
+}
+.gc-hp__value--changing {
+  animation: hp-meter-engraving 0.22s ease-out;
+}
+@keyframes hp-meter-pulse {
+  0% {
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes hp-meter-engraving {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (max-height: 570px) {
+  .scene-page .gc-hp .gc-hp__meter {
+    width: min(94%, 246px, calc(100cqh * 320 / 198));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gc-hp__value--changing,
+  .gc-hp__pulse {
+    animation: none;
+  }
+  .gc-hp__key span {
+    transition: none;
+  }
+}
+
+/* Seat the new freestanding instrument alongside the painted tavern tabletop,
+   rather than centring a HUD over the flames. The story stage retains its
+   existing measured height and the reading/CTA remain where they were. */
+.scene-page[data-scene="vitality"] .scene-stage > .gc-hp {
+  align-self: end;
+}

@@ -1,0 +1,169 @@
+.dice-install:not([open]) {
+  display: none !important;
+}
+.dice-install[open] {
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  width: min(394px, calc(100% - 32px));
+  max-height: calc(
+    100dvh - max(36px, env(safe-area-inset-top)) -
+      max(24px, env(safe-area-inset-bottom))
+  );
+  overflow: hidden;
+  border: 1px solid #816441;
+  border-radius: 17px;
+  color: #f4e3bf;
+  background: #242820;
+  box-shadow: 0 12px 60px #080b08bb;
+  font:
+    normal 15px/1.48 system-ui,
+    sans-serif;
+  text-align: left;
+}
+.dice-install::backdrop {
+  background: rgb(8 11 8/0.82);
+}
+.dice-install article {
+  display: flex;
+  flex-direction: column;
+  max-height: inherit;
+  min-height: 0;
+}
+.dice-install header,
+.dice-install footer {
+  position: static;
+  flex: none;
+  display: flex;
+  align-items: center;
+  padding: 11px 17px;
+  gap: 6px;
+  background: none;
+  color: inherit;
+}
+.dice-install header {
+  justify-content: space-between;
+  font-size: 9px;
+  letter-spacing: 0.15em;
+  font-weight: 650;
+  color: #d9bd88;
+}
+.dice-install header .dice-install-x {
+  min-width: 40px;
+  height: 40px;
+  line-height: 1;
+  font-size: 27px;
+}
+.dice-install .dice-install-body {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding: 0 23px;
+}
+.dice-install .dice-install-body > img {
+  display: block;
+  border-radius: 12px;
+  width: 58px;
+  height: 58px;
+  object-fit: cover;
+}
+.dice-install h2 {
+  margin: 14px 0 8px;
+  line-height: 1.04;
+  font:
+    normal 30px/1.12 Georgia,
+    serif;
+  color: #f7dfb0;
+}
+.dice-install p {
+  margin: 10px 0;
+  line-height: 1.45;
+  color: #e3d6c0;
+  font-size: 14px;
+}
+.dice-install ol {
+  padding: 0;
+  list-style: none;
+  margin: 17px 0;
+}
+.dice-install li {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  margin: 12px 0;
+  line-height: 1.4;
+  font-size: 14px;
+}
+.dice-install li svg {
+  flex: none;
+  color: #ddb67d;
+  margin-top: 1px;
+}
+.dice-install p.dice-install-note {
+  font-size: 12px;
+  color: #c5bea9;
+  padding-top: 3px;
+}
+.dice-install button {
+  min-height: 42px;
+  width: auto;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  border: 0;
+  border-radius: 8px;
+  padding: 6px 9px;
+  background: transparent;
+  font:
+    600 13px/1.2 system-ui,
+    sans-serif;
+  color: #edd4a7;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.dice-install button:focus-visible {
+  outline: none;
+  box-shadow: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.dice-install .dice-install-primary {
+  background: #d9ad70;
+  color: #251f16;
+  padding-inline: 16px;
+}
+.dice-install footer {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  padding-top: 9px;
+  padding-bottom: max(14px, env(safe-area-inset-bottom));
+}
+.dice-install .dice-install-links {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.dice-install .dice-install-links button {
+  border-bottom: 1px solid #756348;
+  border-radius: 0;
+  padding-inline: 0;
+  margin-right: 10px;
+}
+.dice-install .dice-install-address {
+  width: 100%;
+  min-height: 34px;
+  padding: 5px;
+  color: #eee5d3;
+  background: #171c18;
+  border: 0;
+  border-radius: 4px;
+  box-sizing: border-box;
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-touch-callout: default;
+}
