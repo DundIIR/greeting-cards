@@ -29,19 +29,32 @@ const Workshop = import.meta.env.DEV
 const store = () => window.localStorage;
 const labels = greeting.global;
 function Station({ missing = false }: { missing?: boolean }) {
-  useEffect(() => { document.title = labels.station.label; }, []);
+  useEffect(() => { document.title = missing ? "404 · " + labels.station.label : labels.station.label; }, [missing]);
+  if (missing) return (
+    <main className="gc-station gc-station--missing" style={{
+      backgroundImage: `linear-gradient(180deg,#07141c12 0%,#101a1f36 27%,#101a1fed 63%,#101a1f 100%),url("${import.meta.env.BASE_URL}art/exterior.webp")`,
+    }}>
+      <div className="gc-missing-content">
+        <div className="gc-missing-kicker"><span aria-hidden="true">❄</span> 404 <span aria-hidden="true">❄</span></div>
+        <div className="gc-label">{labels.station.label}</div>
+        <h1>{labels.station.missingTitle}</h1>
+        <p>{labels.station.missingDescription}</p>
+        <nav className="gc-card-directory" aria-label={labels.station.availableCards}>
+          <h2>{labels.station.availableCards}</h2>
+          {cards.map(card => <a key={card.id} href={import.meta.env.BASE_URL + "cards/" + card.slug + "/"}>
+            <svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" strokeWidth="1.25" aria-hidden="true"><rect x="3" y="7" width="26" height="18" rx="2"/><path d="m3 9 13 10L29 9M3 24l9-8m17 8-9-8"/><circle cx="16" cy="18" r="3" fill="#795048"/></svg>
+            <span>{card.title}</span><span className="gc-card-arrow" aria-hidden="true">›</span>
+          </a>)}
+        </nav>
+      </div>
+    </main>
+  );
   return (
     <main className="gc-station">
-      <span aria-hidden="true" className="gc-seal">
-        ✧
-      </span>
+      <span aria-hidden="true" className="gc-seal">✧</span>
       <div className="gc-label">{labels.station.label}</div>
-      <h1>{missing ? labels.station.missingTitle : labels.station.title}</h1>
-      <p>
-        {missing
-          ? labels.station.missingDescription
-          : labels.station.description}
-      </p>
+      <h1>{labels.station.title}</h1>
+      <p>{labels.station.description}</p>
     </main>
   );
 }

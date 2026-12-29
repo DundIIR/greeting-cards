@@ -28,6 +28,9 @@ function cardsHtml(): Plugin {
       handler(_, bundle) {
         const page = bundle["index.html"];
         if (!page || page.type !== "asset") throw Error("Missing built HTML");
+        // GitHub Pages serves this file with the real 404 response at the missing URL.
+        // The application recognizes the unknown path and renders the winter directory.
+        this.emitFile({ type: "asset", fileName: "404.html", source: page.source });
         const seen = new Set<string>();
         for (const card of cardStructures) {
           if (
