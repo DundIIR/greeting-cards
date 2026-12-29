@@ -40,7 +40,7 @@ function cardsHtml(): Plugin {
           seen.add(card.slug);
           this.emitFile({
             type: "asset",
-            fileName: "c/" + card.slug + "/index.html",
+            fileName: "cards/" + card.slug + "/index.html",
             source: page.source,
           });
         }

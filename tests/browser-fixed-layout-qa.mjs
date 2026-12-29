@@ -26,7 +26,7 @@ const exe =
 const browser = await client.launch(
   engine === "chromium" && existsSync(exe) ? { executablePath: exe } : {},
 );
-const url = process.env.QA_URL || "http://127.0.0.1:5173/c/winter-tavern/";
+const url = process.env.QA_URL || "http://127.0.0.1:5173/cards/winter-tavern/";
 const out = join(qa, "runs", process.env.QA_RUN || "fixed-layout", engine);
 await mkdir(out, { recursive: true });
 const sizes = [

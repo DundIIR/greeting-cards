@@ -13,7 +13,7 @@ if (!process.env.PLAYWRIGHT_BROWSERS_PATH && existsSync(localBrowsers))
 const { chromium, webkit } = await import("playwright");
 const engine = process.env.QA_ENGINE || "chromium",
   chromiumMode = engine === "chromium";
-const url = process.env.QA_URL || "http://127.0.0.1:5173/c/winter-tavern/";
+const url = process.env.QA_URL || "http://127.0.0.1:5173/cards/winter-tavern/";
 const chrome =
   process.env.QA_CHROME ||
   join(

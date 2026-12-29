@@ -9,7 +9,7 @@ export function diceOrigin(search: string, base: string, dev = false) {
     fromGreeting,
     preview,
     separate,
-    returnPath: fromGreeting ? `${base}c/winter-tavern/?resume=dice${preview ? "&debug=1" : ""}` : undefined,
+    returnPath: fromGreeting ? `${base}cards/winter-tavern/?resume=dice${preview ? "&debug=1" : ""}` : undefined,
   };
 }
 /** A debug round-trip shares the card's preview namespace, never the gift. */

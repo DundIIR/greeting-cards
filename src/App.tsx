@@ -316,7 +316,7 @@ export default function App() {
     .replace(/\/index\.html$/, "/")
     .replace(/\/+$/, "");
   if (!route) return <Station />;
-  const m = /^\/c\/([a-z0-9-]+)$/.exec(route);
+  const m = /^\/cards\/([a-z0-9-]+)$/.exec(route);
   const card = m && cards.find((c) => c.slug === m[1]);
   return card ? (
     <CardStage key={card.id} card={card} Content={rendererFor(card.id)} />

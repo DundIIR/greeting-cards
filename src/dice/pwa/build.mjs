@@ -48,7 +48,7 @@ export function dicePwa() {
         async function add(name) {
           if (!name || seen.has(name)) return;
           if (
-            name.startsWith("c/") ||
+            name.startsWith("cards/") ||
             (name.endsWith(".html") && name !== shell)
           )
             throw Error("Card document in dice worker: " + name);

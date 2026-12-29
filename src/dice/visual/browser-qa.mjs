@@ -1,5 +1,5 @@
 // Opt-in raster acceptance against a running Vite instance (not the published bundle).
-// QA_URL=http://127.0.0.1:5173/c/winter-tavern/ QA_ENGINE=webkit node src/dice/visual/browser-qa.mjs
+// QA_URL=http://127.0.0.1:5173/cards/winter-tavern/ QA_ENGINE=webkit node src/dice/visual/browser-qa.mjs
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
@@ -18,7 +18,7 @@ try {
     deviceScaleFactor: 2,
   });
   await page.goto(
-    process.env.QA_URL || "http://127.0.0.1:5173/c/winter-tavern/",
+    process.env.QA_URL || "http://127.0.0.1:5173/cards/winter-tavern/",
   );
   const report = await page.evaluate(async () => {
     const { paintDie } = await import("/src/dice/visual/paint.ts");

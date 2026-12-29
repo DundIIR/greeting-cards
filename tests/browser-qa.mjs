@@ -4,7 +4,7 @@
 // Artifacts: .qa/qa/runs/<QA_RUN>/<engine>. QA_GRID=0 and QA_CAPTURE=0 are quick-mode options.
 // To reproduce the deployed-subpath case locally: build with --base=/cards/ in a temporary
 // <document-root>/cards directory, serve the parent via a static server without SPA fallback,
-// then set QA_URL=http://127.0.0.1:<port>/cards/c/winter-tavern/ and QA_PROD=1.
+// then set QA_URL=http://127.0.0.1:<port>/greeting-cards/cards/winter-tavern/ and QA_PROD=1.
 import { strict as assert } from "node:assert";
 import { mkdir, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
@@ -17,7 +17,7 @@ const browsersDir = join(root, ".qa", "qa", "browsers");
 if (!process.env.PLAYWRIGHT_BROWSERS_PATH && existsSync(browsersDir))
   process.env.PLAYWRIGHT_BROWSERS_PATH = browsersDir;
 const { chromium, webkit } = await import("playwright");
-const origin = process.env.QA_URL || "http://127.0.0.1:5173/c/winter-tavern/";
+const origin = process.env.QA_URL || "http://127.0.0.1:5173/cards/winter-tavern/";
 const client = process.env.QA_ENGINE || "chromium";
 const capture = process.env.QA_CAPTURE !== "0";
 const grid = process.env.QA_GRID !== "0";

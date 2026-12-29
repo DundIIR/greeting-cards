@@ -105,7 +105,7 @@ try {
     const page = await ctx.newPage();
     pages.push(page);
     const dice = origin + base + "dice/",
-      card = origin + base + "c/winter-tavern/";
+      card = origin + base + "cards/winter-tavern/";
     const errors = [];
     page.on("pageerror", (error) => errors.push(String(error)));
     const urls = [];
@@ -157,7 +157,7 @@ try {
       fileList.every(
         (s) =>
           s.startsWith(base) &&
-          !s.includes("/c/") &&
+          !s.slice(base.length).startsWith("cards/") &&
           !/\/assets\/card-/.test(s),
       ),
     );

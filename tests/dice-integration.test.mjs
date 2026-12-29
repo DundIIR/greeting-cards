@@ -64,9 +64,9 @@ test("final menu and archive die return to keepsakes; replay retains previous ph
 test("direct dice opens independently; origin links are allowlisted, base-safe and preview-only in development",()=>{
   assert.equal(diceOrigin("","/sub/").fromGreeting,false);
   assert.deepEqual(diceOrigin("?from=https://elsewhere.test/","/"),{fromGreeting:false,preview:false,separate:false,returnPath:undefined});
-  assert.equal(diceOrigin("?from=winter-tavern","/sub/").returnPath,"/sub/c/winter-tavern/?resume=dice");
-  assert.equal(diceOrigin("?from=winter-tavern&preview=1","/",false).returnPath,"/c/winter-tavern/?resume=dice");
-  assert.equal(diceOrigin("?from=winter-tavern&preview=1","/",true).returnPath,"/c/winter-tavern/?resume=dice&debug=1");
+  assert.equal(diceOrigin("?from=winter-tavern","/sub/").returnPath,"/sub/cards/winter-tavern/?resume=dice");
+  assert.equal(diceOrigin("?from=winter-tavern&preview=1","/",false).returnPath,"/cards/winter-tavern/?resume=dice");
+  assert.equal(diceOrigin("?from=winter-tavern&preview=1","/",true).returnPath,"/cards/winter-tavern/?resume=dice&debug=1");
   assert.equal(diceOrigin("?from=winter-tavern&separate=1","/").separate,true);
   assert.equal(diceOrigin("?from=winter-tavern&preview=1","/",true).preview,true);
   assert.equal(diceOrigin("?from=winter-tavern&preview=1","/",false).preview,false);
