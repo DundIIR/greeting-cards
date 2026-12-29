@@ -31,11 +31,6 @@ function seedOf(id: string | number | undefined) {
     x = (Math.imul(x, 31) + c.charCodeAt(0)) >>> 0;
   return x;
 }
-let motionQuery: MediaQueryList | undefined;
-function reduced() {
-  motionQuery ??= window.matchMedia?.("(prefers-reduced-motion: reduce)");
-  return motionQuery?.matches ?? false;
-}
 export type DieViewProps = {
   kind: DieKind;
   face: number;
@@ -76,7 +71,7 @@ export function DieView({
     delete root.dataset.fallback;
     const start = performance.now(),
       seed = seedOf(rollId);
-    let elapsed = rolling && !reduced() && duration > 0 ? 0 : 1;
+    let elapsed = rolling && duration > 0 ? 0 : 1;
     const last = motion.current;
     const restart =
       rolling &&
@@ -110,9 +105,7 @@ export function DieView({
     const stop =
       elapsed < 1
         ? animate((now) => {
-            elapsed = reduced()
-              ? 1
-              : Math.max(0, Math.min(1, (now - start) / duration));
+            elapsed = Math.max(0, Math.min(1, (now - start) / duration));
             draw();
             return elapsed < 1;
           })
@@ -169,7 +162,7 @@ export function RollStage({
       () => {
         if (alive) cb.current?.(rethrowKey);
       },
-      reduced() ? 0 : Math.max(0, duration),
+      Math.max(0, duration),
     );
     return () => {
       alive = false;

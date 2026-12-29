@@ -209,7 +209,8 @@ export default function DiceApp({fromGreeting,onReceived}: DiceAppProps) {
       const fresh=store.getDiceState();latestSettings.current=fresh.settings;setState(fresh);
       const result=roll(spec);
       active.current=result;activeAnimationId.current=result.id;setAnimationId(result.id);setCurrent(result);setRolling(true);setEffectId(null);activeRethrowKey.current=0;setRethrowKey(0);lastRethrowSound.current=performance.now();
-      setDuration(window.matchMedia('(prefers-reduced-motion: reduce)').matches?80:fresh.settings.fast?340:1150);
+      // A throw is the game interaction itself, not decorative motion.
+      setDuration(fresh.settings.fast?340:1150);
       setPanel(null);setConfirmClear(false);
       setDiceAudioEnabled(fresh.settings.sound&&soundSupported);playDiceEffect('roll');
     }catch(error){active.current=null;activeAnimationId.current=null;setRolling(false);setProblem(describeRollError(error));}

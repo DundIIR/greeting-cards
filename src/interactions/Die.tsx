@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useReducedMotion } from './shared';
 import type { GateProps } from './shared';
 import { greeting } from '../scenes/copy';
 const text = greeting.scenes.die.interaction;
@@ -126,7 +125,6 @@ export function LuckyDie({ onReady, effect }: Pick<GateProps, 'onReady' | 'effec
   useLayoutEffect(() => {
     cb.current = { onReady, effect };
   }, [onReady, effect]);
-  const reduced = useReducedMotion();
   useEffect(() => {
     if (finished.current) return;
     let anim: number | undefined;
@@ -156,13 +154,13 @@ export function LuckyDie({ onReady, effect }: Pick<GateProps, 'onReady' | 'effec
       cb.current.onReady?.();
     };
     const start = performance.now();
-    if (!reduced && !sounding.current) {
+    if (!sounding.current) {
       sounding.current = true;
       cb.current.effect?.('dice');
     }
     const update = (t: number) => {
       const p = Math.min(1, (t - start) / DURATION);
-      if (reduced || p >= 1) { settle(); return; }
+      if (p >= 1) { settle(); return; }
       const rev = (1 - p) * (1 - p);
       let lift = 0;
       if (p < 0.56) lift = 31 * Math.sin((Math.PI * p) / 0.56);
@@ -179,10 +177,10 @@ export function LuckyDie({ onReady, effect }: Pick<GateProps, 'onReady' | 'effec
       );
       anim = requestAnimationFrame(update);
     };
-    // Reduced motion settles on the next paint without spinning or artificial delay.
+    // The story roll is an essential interaction and preserves its read time.
     anim = requestAnimationFrame(update);
     return () => { if (anim !== undefined) cancelAnimationFrame(anim); };
-  }, [reduced]);
+  }, []);
   return (
     <div className={'gc-art gc-die' + (won ? ' gc-die--won' : '')}>
       <div className="gc-die__stage" role="img" aria-label={won ? text.resultTitle : text.rollingAction} aria-busy={!won}>
