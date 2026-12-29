@@ -102,16 +102,18 @@ function CardStage({
     typeof window.AudioContext === "function" ||
     typeof (window as Window & { webkitAudioContext?: typeof AudioContext })
       .webkitAudioContext === "function";
+  // Arm Web Audio in the original interaction, never in a timer or effect.
+  // touchend helps iOS; click supports desktop and keyboard activation.
+  const armSound = (event: Event) => {
+    if (event.isTrusted && p.sound && soundAvailable && !armed.current &&
+      !(event.target instanceof Element && event.target.closest(".shell-tool--sound, .gc-debug"))) {
+      armed.current = setAudioEnabled(true, event);
+    }
+  };
   const guard = (e: ReactMouseEvent<HTMLDivElement>) => {
     const button =
       e.target instanceof Element ? e.target.closest("button") : null;
-    // A preference is not browser autoplay permission. First trusted click arms
-    // the soundtrack except a deliberate click of the sound control itself.
-    if (e.nativeEvent.isTrusted && p.sound && soundAvailable && !armed.current &&
-      !button?.closest(".shell-tool--sound, .gc-debug")) {
-      setAudioEnabled(true);
-      armed.current = true;
-    }
+    armSound(e.nativeEvent);
     if (!button || e.detail === 0 || button.closest(".gc-debug")) return;
     const modal = document.querySelector<HTMLDialogElement>("dialog[open]");
     const at = performance.now(),
@@ -190,11 +192,10 @@ function CardStage({
     },
     [],
   );
-  const toggle = () => {
+  const toggle = (e: ReactMouseEvent<HTMLButtonElement>) => {
     if (!soundAvailable) return;
     const value = !p.sound;
-    setAudioEnabled(value);
-    armed.current = value;
+    armed.current = setAudioEnabled(value, e.nativeEvent);
     dispatch({ type: "sound", value });
   };
   const clearResumeMarker = (restarting = false) => {
@@ -224,7 +225,7 @@ function CardStage({
     [p.sound],
   );
   return (
-    <div style={{ display: "contents" }} onClickCapture={guard}>
+    <div style={{ display: "contents" }} onClickCapture={guard} onTouchEndCapture={e => { if(e.touches.length===0 && e.changedTouches.length===1) armSound(e.nativeEvent); }}>
       {resume &&
       (returningDice || !p.completed || p.data.replaying === true) &&
       p.furthestId !== card.scenes[0].id ? (
@@ -237,10 +238,9 @@ function CardStage({
           <p>{returningDice ? labels.resume.diceDescription : labels.resume.description}</p>
           <button
             className="gc-button"
-            onClick={() => {
+            onClick={(e) => {
               if (soundAvailable && p.sound) {
-                setAudioEnabled(true);
-                armed.current = true;
+                armed.current = setAudioEnabled(true, e.nativeEvent);
               }
               setResume(false);
               clearResumeMarker();

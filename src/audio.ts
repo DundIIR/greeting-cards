@@ -245,7 +245,7 @@ function attempt() {
   } catch { silence() }
 }
 function retry(event:Event) {
-  if(event.isTrusted && enabled && (!mix||context?.state!=='running')) attempt()
+  if(event.isTrusted && enabled && (!mix||context?.state!=='running') && !(event.target instanceof Element && event.target.closest('.shell-tool--sound'))) attempt()
 }
 function visible(){if(document.hidden)silence();else attempt()}
 function leave(){suspendedForPage=true;silence()}
@@ -253,17 +253,22 @@ function enter(){suspendedForPage=false;visible()}
 function watch(on:boolean) {
   if(watching===on || typeof document==='undefined')return
   watching=on
-  if(on){document.addEventListener('visibilitychange',visible);window.addEventListener('pagehide',leave);window.addEventListener('pageshow',enter);document.addEventListener('pointerup',retry);document.addEventListener('keydown',retry)}
-  else{document.removeEventListener('visibilitychange',visible);window.removeEventListener('pagehide',leave);window.removeEventListener('pageshow',enter);document.removeEventListener('pointerup',retry);document.removeEventListener('keydown',retry)}
+  if(on){document.addEventListener('visibilitychange',visible);window.addEventListener('pagehide',leave);window.addEventListener('pageshow',enter);document.addEventListener('pointerup',retry);document.addEventListener('touchend',retry);document.addEventListener('click',retry);document.addEventListener('keydown',retry)}
+  else{document.removeEventListener('visibilitychange',visible);window.removeEventListener('pagehide',leave);window.removeEventListener('pageshow',enter);document.removeEventListener('pointerup',retry);document.removeEventListener('touchend',retry);document.removeEventListener('click',retry);document.removeEventListener('keydown',retry)}
 }
 /** Call synchronously from an explicit sound gesture; a persisted preference is NOT an autoplay permission. */
-export function setAudioEnabled(on:boolean) {
-  if(typeof window==='undefined')return
-  if(on && !enabled && navigator.userActivation && !navigator.userActivation.isActive)return
+export function setAudioEnabled(on:boolean, gesture?:Event): boolean {
+  if(typeof window==='undefined')return false
+  // The actual browser still decides whether resume is allowed. Some WebKit
+  // contexts report userActivation differently during a genuine touch/click.
+  const event=gesture ?? window.event
+  const trusted=event?.isTrusted && /^(?:click|pointerup|touchend|keydown)$/.test(event.type)
+  if(on && !enabled && !trusted && navigator.userActivation && !navigator.userActivation.isActive)return false
   enabled=on
   watch(on)
   if(on)attempt()
   else{silence();suspendedForPage=false}
+  return enabled
 }
 export function setAudioVolume(n:number) {
   if(Number.isFinite(n))volume=Math.max(0,Math.min(1,n))

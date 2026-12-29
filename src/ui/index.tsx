@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react';
-import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from 'react';
+import type { ButtonHTMLAttributes, CSSProperties, MouseEventHandler, ReactNode } from 'react';
 
 type Tone = 'winter' | 'hearth' | 'paper' | 'midnight';
 
 export function StoryShell({ children, labels, onBack, onBookmarks, onSound, sound, soundAvailable = true }: {
-  children: ReactNode; labels: { navLabel: string; backLabel: string; bookmarksLabel: string; soundUnavailable: string; soundOn: string; soundOff: string }; onBack?: () => void; onBookmarks?: () => void; onSound: () => void; sound: boolean; soundAvailable?: boolean;
+  children: ReactNode; labels: { navLabel: string; backLabel: string; bookmarksLabel: string; soundUnavailable: string; soundOn: string; soundOff: string }; onBack?: () => void; onBookmarks?: () => void; onSound: MouseEventHandler<HTMLButtonElement>; sound: boolean; soundAvailable?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {

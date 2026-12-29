@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type MouseEventHandler } from "react";
 import type { CardConfig, Progress } from "./types";
 export default function DebugPanel({
   card,
@@ -15,7 +15,7 @@ export default function DebugPanel({
   go: (id: string) => void;
   reset: () => void;
   replay: () => void;
-  toggle: () => void;
+  toggle: MouseEventHandler<HTMLButtonElement>;
   sound: boolean;
   soundAvailable: boolean;
 }) {
