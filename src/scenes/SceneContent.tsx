@@ -117,6 +117,7 @@ function ActiveScene({scene, progress, next, go, restart, mark, setData, effect,
   const unlockedParcel=parcel>=0 && progress.gifts.includes(giftKeys[parcel]);
   const paper=(id==='letter'&&!sealed)||id==='wishes';
   return <ScenePage sceneId={id} tone={id==='threshold'?'winter':paper?'paper':['globe','unique','keepsakes'].includes(id)?'midnight':'hearth'} art={asset(id==='threshold'?art.exterior:art.interior)} cover={id==='threshold'} visual={visual}>
+    <div className={paper? "story-parchment" : "story-reading-plain"}>
     <div className="story-scroll" role="region" aria-label={common.regionLabel} tabIndex={0}>
     {sealed ? <SceneNarrative kicker={text.letter.sealed.kicker} title={text.letter.sealed.title}>{text.letter.sealed.description.map((paragraph,i)=><p key={i}>{paragraph}</p>)}</SceneNarrative> :
       <div className={paper?'story-note paper-note':'story-text'} key={paper?'paper':'plain'}>
@@ -128,6 +129,7 @@ function ActiveScene({scene, progress, next, go, restart, mark, setData, effect,
     {id==='deck-story'&&<DeckNotes/>}
     {id==='keepsakes'&&<nav aria-label={text.keepsakes.bookmarks.navLabel} className="story-bookmarks">
       {[[text.keepsakes.bookmarks.ringGuide,showGuide],[text.keepsakes.bookmarks.deckStory,()=>archive('deck-story')],[text.keepsakes.bookmarks.die,()=>archive('die')],[text.keepsakes.bookmarks.globe,()=>archive('globe')],...(openDice?[[text.keepsakes.bookmarks.dice,openDice]]:[])].map(([label,action],i)=><button type="button" key={String(label)} onClick={action as ()=>void}><span aria-hidden="true">{['I','II','III','IV','V'][i]}</span>{String(label)}<i aria-hidden="true">›</i></button>)}</nav>}
+    </div>
     </div>
     <div className="scene-actions" data-departing={departing || undefined}>
       {id==='keepsakes'?<ActionButton type="button" onClick={restart}>{c.action}</ActionButton>
