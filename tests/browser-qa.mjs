@@ -76,7 +76,6 @@ const story = [
   "deck-story",
   "riddle",
   "globe",
-  "unique",
   "wishes",
   "keepsakes",
 ];
@@ -235,9 +234,7 @@ async function run() {
     for (const rx of spoilers) assert.ok(!rx.test(text), id + " leaks " + rx);
     await p.waitForTimeout(460); // Simulate reading; the explicit rapid-tap tests run separately.
     if (id === "letter") {
-      await snap(p, "letter-sealed");
-      await primary(p).click();
-      await p.getByText("Привет!", { exact: true }).waitFor();
+      await p.locator(".story-parchment").waitFor();
     }
     if (id === "parcel-i") {
       const save = await p.evaluate(
@@ -293,18 +290,12 @@ async function run() {
     if (id === "edition") {
       assert.match(
         await p.locator(".gc-art.gc-seal").getAttribute("aria-label"),
-        /065\s+из\s+500/,
+        /0?65\s+из\s+500/,
       );
       assert.match(
         (await p.locator(".gc-art.gc-seal").textContent()) || "",
-        /065/,
+        /0?65/,
       );
-    }
-    if (id === "unique") {
-      await p.waitForFunction(() => {
-        const n = document.querySelector(".gc-unique__number b");
-        return n && Number(getComputedStyle(n).opacity) > 0.98;
-      });
     }
     await visual(p, id);
     await snap(p, id);
@@ -315,7 +306,7 @@ async function run() {
     });
   }
   checks.push(
-    "19-scene public path, hidden gift gates, check all visible images/viewport bounds",
+    "18-scene public path, hidden gift gates, check all visible images/viewport bounds",
     "ring levitates, HP +/- and D20/20 unlock, globe reveal",
   );
   let saved = await p.evaluate(
@@ -324,8 +315,8 @@ async function run() {
   );
   assert.equal(saved.completed, true);
   assert.deepEqual(saved.gifts, ["ring", "vitality", "deck"]);
-  await p.getByRole("button", { name: /Ещё один бросок D20/i }).click();
-  await scene(p, "die");
+  await p.getByRole("button", { name: /История колоды/i }).click();
+  await scene(p, "deck-story");
   await p.waitForTimeout(460);
   await p.getByRole("button", { name: "К закладкам", exact: true }).click();
   await scene(p, "keepsakes");
@@ -400,9 +391,7 @@ async function run() {
         await scene(page, id);
         await page.waitForTimeout(500);
         if (id === "letter") {
-          await primary(page).tap();
-          await page.getByText("Привет!", { exact: true }).waitFor();
-          await page.waitForTimeout(500);
+          await page.locator(".story-parchment").waitFor();
         }
         if (id === "ring") {
           await page.getByRole("button", { name: /Не верю/ }).tap();

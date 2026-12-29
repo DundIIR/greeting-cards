@@ -57,7 +57,6 @@ const logical = [
   "deck-story",
   "riddle",
   "globe",
-  "unique",
   "wishes",
   "keepsakes",
 ];
@@ -103,7 +102,7 @@ async function inspect(p, label, summary) {
     const toRect = (r) =>
       [r.left, r.top, r.right, r.bottom].map((x) => Math.round(x * 10) / 10);
     const rendered = (e) => {
-      if (e.closest("details:not([open])") && !e.closest("summary"))
+      if ((e.closest("details:not([open])") && !e.closest("summary")) || e.closest(".story-folio-panel[aria-hidden=true]"))
         return false;
       const s = getComputedStyle(e);
       const r = e.getBoundingClientRect();
@@ -403,7 +402,7 @@ async function runOne(w, h) {
       if (id === "edition")
         assert.match(
           await p.locator(".gc-art.gc-seal").getAttribute("aria-label"),
-          /065\s+из\s+500/,
+          /0?65\s+из\s+500/,
         );
       const layout = await check(id);
       if (w === 370 && id === "letter" && layout.maxScroll > 2) {
@@ -429,14 +428,14 @@ async function runOne(w, h) {
         await dialog.waitFor({ state: "hidden" });
       }
       if (id === "deck-story") {
-        const folios = p.locator(".story-folios details");
+        const folios = p.locator(".story-folios .story-folio");
         assert.equal(await folios.count(), 4);
         for (let j = 0; j < 4; j++) {
-          await folios.nth(j).locator("summary").tap();
+          await folios.nth(j).locator(".story-folio-trigger").tap();
           await delay(p);
           assert.notEqual(await folios.nth(j).getAttribute("open"), null);
           await check("folio-" + (j + 1));
-          await folios.nth(j).locator("summary").tap();
+          await folios.nth(j).locator(".story-folio-trigger").tap();
           await delay(p);
         }
       }
@@ -455,11 +454,11 @@ async function runOne(w, h) {
     const done = await readProgress(p);
     assert.equal(done.completed, true);
     assert.deepEqual(done.gifts, ["ring", "vitality", "deck"]);
-    const bookmark = p.getByRole("button", { name: /Ещё один бросок D20/i });
+    const bookmark = p.getByRole("button", { name: /История колоды/i });
     await delay(p);
     await bookmark.tap();
-    await p.locator('[data-scene="die"]').waitFor();
-    await check("bookmark-die");
+    await p.locator('[data-scene="deck-story"]').waitFor();
+    await check("bookmark-deck-story");
     const back = p.getByRole("button", { name: "К закладкам", exact: true });
     await delay(p);
     await back.tap();

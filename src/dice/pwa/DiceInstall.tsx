@@ -65,7 +65,9 @@ export function DiceInstall({
   const [manualLink, setManualLink] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const linkField = useRef<HTMLInputElement>(null);
-  const url = diceURL().href;
+  const localURL = diceURL().href;
+  const localPreview = offline === "insecure" || offline === "dev";
+  const url = localPreview ? "https://dundiir.github.io/greeting-cards/dice/" : localURL;
   const apple =
     /iPhone|iPad|iPod/.test(navigator.userAgent) ||
     (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -201,7 +203,7 @@ export function DiceInstall({
         </header>
         <div className="dice-install-body">
           <img
-            src={new URL("icon-180.png", url).href}
+            src={new URL("icon-180.png", localURL).href}
             width="58"
             height="58"
             alt=""
@@ -237,6 +239,7 @@ export function DiceInstall({
             {!invite && offline === "ready"
               ? t.install.offlineReady
               : notes[offline]}
+            {localPreview && <> <a className="dice-install-published" href={url} target="_blank" rel="noopener noreferrer">{t.install.publishedLink}</a></>}
           </p>
           {!invite ? (
             <div className="dice-install-links">

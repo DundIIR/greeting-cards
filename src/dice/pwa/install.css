@@ -167,3 +167,5 @@
   -webkit-user-select: text;
   -webkit-touch-callout: default;
 }
+
+.dice-install-published { color:#f5d69c; text-decoration:underline; text-underline-offset:2px; }

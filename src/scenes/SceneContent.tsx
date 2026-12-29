@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ScenePage, SceneNarrative, ActionButton, SceneIllustration } from '../ui';
-import { LevitatingRing, VitalityCounter, LuckyDie, WinterDeck, EditionSeal, SnowGlobe, UniqueSeal } from '../interactions';
+import { LevitatingRing, VitalityCounter, LuckyDie, WinterDeck, EditionSeal, SnowGlobe } from '../interactions';
 import type { SceneContentProps } from '../engine/types';
 import { isArchiveVisit } from './bookmarks';
 import { cardConfig, isSceneId, type SceneId } from './config';
@@ -15,6 +15,21 @@ const parcelAlt = [text["parcel-i"].artLabel, text["parcel-ii"].artLabel, text["
 const giftKeys = cardConfig.gifts;
 const parcelIds = ['parcel-i','parcel-ii','parcel-iii'];
 const confirmSounds: Partial<Record<SceneId,string>> = {threshold:'door',guest:'paper',pact:'seal','parcel-i':'paper','parcel-ii':'paper','parcel-iii':'paper',riddle:'finale',wishes:'paper'};
+
+// Editable inline links in story copy; render only HTTPS links as anchors.
+function storyInline(value: string): ReactNode {
+  const pattern=/\[([^\]\n]+)\]\((https:\/\/[^\s)]+)\)/g;
+  const parts: ReactNode[]=[];
+  let cursor=0;
+  for (const match of value.matchAll(pattern)) {
+    const index=match.index!;
+    parts.push(value.slice(cursor,index));
+    parts.push(<a key={index} className="story-inline-link" href={match[2]} target="_blank" rel="noopener noreferrer">{match[1]}</a>);
+    cursor=index+match[0].length;
+  }
+  parts.push(value.slice(cursor));
+  return parts;
+}
 
 function SealMark({index}:{index:number}) {
   const spokes = Array.from({length:6}, (_, i) => <g key={i} transform={'rotate(' + i*60 + ' 20 20)'}><path d="M20 20V7m0 7 4-4m-4 4-4-4" /></g>);
@@ -42,8 +57,19 @@ function FolioMark({type}:{type:string}) {
   return <svg viewBox="0 0 72 56" className="folio-mark" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">{detail}</svg>;
 }
 
-function DeckNotes(){return <div className="story-folios">{deckFolios.map(f=>
-  <details key={f.id}><summary><FolioMark type={f.mark}/><span>{f.title}</span><b aria-hidden="true">＋</b></summary><p>{f.body}</p></details>)}</div>;}
+function DeckNotes(){
+  const [expanded,setExpanded]=useState<string|null>(null);
+  return <div className="story-folios">{deckFolios.map(f=>{
+    const open=expanded===f.id;
+    const panelId='collector-folio-'+f.id;
+    return <section className="story-folio" data-expanded={open} key={f.id}>
+      <button type="button" className="story-folio-trigger" aria-expanded={open} aria-controls={panelId} onClick={()=>setExpanded(old=>old===f.id?null:f.id)}>
+        <FolioMark type={f.mark}/><span>{f.title}</span><b aria-hidden="true">＋</b>
+      </button>
+      <div id={panelId} className="story-folio-panel" aria-hidden={!open} inert={!open}><div className="story-folio-clip"><p>{f.body}</p></div></div>
+    </section>;
+  })}</div>;
+}
 
 function RingGuide({close}:{close:()=>void}){
   const node=useRef<HTMLDialogElement>(null);
@@ -60,7 +86,7 @@ function RingGuide({close}:{close:()=>void}){
       <button type="button" className="story-guide-close" onClick={close} aria-label={ringGuide.closeLabel}>×</button></header>
       <div className="story-notebook-leaf" role="region" aria-label={ringGuide.regionLabel} tabIndex={0}>
         <p className="story-guide-lead">{ringGuide.lead}</p>
-        <p>{ringGuide.description}</p>
+        {'description' in ringGuide && typeof ringGuide.description==='string' && ringGuide.description.trim() && <p>{ringGuide.description}</p>}
         {ringGuide.sections.map(({id,title,description},i)=><section key={id}><span aria-hidden="true">0{i+1}</span><div><h3>{title}</h3><p>{description}</p></div></section>)}
         {media && <figure><video controls preload="none" src={media.src} poster={media.poster} aria-label={media.caption}/><figcaption>{media.caption}</figcaption></figure>}
       </div>
@@ -84,7 +110,6 @@ function ActiveScene({scene, progress, next, go, restart, mark, setData, effect,
   useEffect(()=>()=>{window.clearTimeout(departure.current);},[]);
   const c=copy[id];
   const flag=(name:string)=>progress.flags.includes(name);
-  const sealed=id==='letter'&&!flag('letter-open');
   const inArchive=isArchiveVisit(progress);
   const showGuide=()=>{effect('paper');setGuide(true);};
   const archive=(target:string)=>{setData('archiveReturn',true);go(target);};
@@ -97,11 +122,9 @@ function ActiveScene({scene, progress, next, go, restart, mark, setData, effect,
       departure.current=window.setTimeout(()=>{departure.current=undefined;next();},320);
     }else next();
   };
-  const unseal=()=>{effect('seal');mark('letter-open');};
   const parcel=parcelIds.indexOf(id);
   let visual:ReactNode;
   if(id==='guest')visual=<Letter onOpen={advance} label={text.guest.artLabel}/>;
-  else if(sealed)visual=<Letter onOpen={unseal} label={text.letter.sealed.artLabel}/>;
   else if(id==='pact'||id==='riddle')visual=<ParcelLabels gifts={progress.gifts}/>;
   else if(parcel>=0)visual=<><SceneIllustration src={asset(art.parcels[parcel])} alt={parcelAlt[parcel]}/></>;
   else if(id==='ring'||id==='ring-story')visual=<LevitatingRing floating={id==='ring-story'} initiallyReady={flag('levitated')} onReady={()=>mark('levitated')} effect={effect}/>;
@@ -110,33 +133,31 @@ function ActiveScene({scene, progress, next, go, restart, mark, setData, effect,
   else if(id==='deck')visual=art.deckPhoto?<SceneIllustration src={asset(art.deckPhoto)} alt={text.deck.artLabel}/>:<WinterDeck/>;
   else if(id==='edition')visual=<EditionSeal serial={cardConfig.deck.number} total={cardConfig.deck.total}/>;
   else if(id==='globe')visual=<SnowGlobe initiallyReady={flag('globe-revealed')} onReady={()=>mark('globe-revealed')} effect={effect}/>;
-  else if(id==='unique')visual=<UniqueSeal serial={cardConfig.deck.number} total={cardConfig.deck.total} effect={effect}/>;
   else if(id==='keepsakes')visual=<div className="story-keepsake-emblem" aria-hidden="true"><SealMark index={2}/></div>;
 
   const allowNext= (!scene.requires || flag(scene.requires)) && (id!=='die'||dieReady);
   const unlockedParcel=parcel>=0 && progress.gifts.includes(giftKeys[parcel]);
-  const paper=(id==='letter'&&!sealed)||id==='wishes';
-  return <ScenePage sceneId={id} tone={id==='threshold'?'winter':paper?'paper':['globe','unique','keepsakes'].includes(id)?'midnight':'hearth'} art={asset(id==='threshold'?art.exterior:art.interior)} cover={id==='threshold'} visual={visual}>
+  const paper=id==='letter'||id==='wishes';
+  return <ScenePage sceneId={id} tone={id==='threshold'?'winter':paper?'paper':['globe','keepsakes'].includes(id)?'midnight':'hearth'} art={asset(id==='threshold'?art.exterior:art.interior)} cover={id==='threshold'} visual={visual}>
     <div className={paper? "story-parchment" : "story-reading-plain"}>
     <div className="story-scroll" role="region" aria-label={common.regionLabel} tabIndex={0}>
-    {sealed ? <SceneNarrative kicker={text.letter.sealed.kicker} title={text.letter.sealed.title}>{text.letter.sealed.description.map((paragraph,i)=><p key={i}>{paragraph}</p>)}</SceneNarrative> :
       <div className={paper?'story-note paper-note':'story-text'} key={paper?'paper':'plain'}>
         <SceneNarrative kicker={id==='globe'&&!allowNext?undefined:c.kicker} title={c.title}>
-          {(id!=='globe'||allowNext) && (id==="die"&&dieReady?diceInvitation:c.body).map((f,i)=>typeof f==='string'?<p key={i}>{f}</p>:'quote' in f?<blockquote key={i}>{f.quote}</blockquote>:<p key={i} className="story-em">{f.em}</p>)}
+          {(id!=='globe'||allowNext) && (id==="die"&&dieReady?diceInvitation:c.body).map((f,i)=>typeof f==='string'?<p key={i}>{storyInline(f)}</p>:'quote' in f?<blockquote key={i}>{f.quote}</blockquote>:<p key={i} className="story-em">{f.em}</p>)}
           {id==='wishes'&&<p className="story-signature">{text.wishes.signature}</p>}
         </SceneNarrative>
-      </div>}
+      </div>
     {id==='deck-story'&&<DeckNotes/>}
     {id==='keepsakes'&&<nav aria-label={text.keepsakes.bookmarks.navLabel} className="story-bookmarks">
-      {[[text.keepsakes.bookmarks.ringGuide,showGuide],[text.keepsakes.bookmarks.deckStory,()=>archive('deck-story')],[text.keepsakes.bookmarks.die,()=>archive('die')],[text.keepsakes.bookmarks.globe,()=>archive('globe')],...(openDice?[[text.keepsakes.bookmarks.dice,openDice]]:[])].map(([label,action],i)=><button type="button" key={String(label)} onClick={action as ()=>void}><span aria-hidden="true">{['I','II','III','IV','V'][i]}</span>{String(label)}<i aria-hidden="true">›</i></button>)}</nav>}
+      {[[text.keepsakes.bookmarks.ringGuide,showGuide],...(openDice?[[text.keepsakes.bookmarks.dice,openDice]]:[]),[text.keepsakes.bookmarks.deckStory,()=>archive('deck-story')],[text.keepsakes.bookmarks.globe,()=>archive('globe')]].map(([label,action],i)=><button type="button" key={String(label)} onClick={action as ()=>void}><span aria-hidden="true">{['I','II','III','IV'][i]}</span>{String(label)}<i aria-hidden="true">›</i></button>)}</nav>}
     </div>
     </div>
     <div className="scene-actions" data-departing={departing || undefined}>
       {id==='keepsakes'?<ActionButton type="button" onClick={restart}>{c.action}</ActionButton>
-      :sealed?<ActionButton type="button" onClick={unseal}>{text.letter.sealed.action}</ActionButton>
       :id==='die'&&allowNext&&openDice?<><ActionButton type="button" onClick={openDice}>{text.die.afterRoll.action}</ActionButton>{!inArchive&&<ActionButton secondary type="button" onClick={advance}>{text.die.afterRoll.continueAction}</ActionButton>}</>
       :allowNext&&!inArchive?<ActionButton type="button" onClick={advance}>{unlockedParcel?common.continueOpenedParcel:c.action}</ActionButton>:null}
       {id==='ring-story'&&<ActionButton type="button" secondary onClick={showGuide}>{ringGuide.openAction}</ActionButton>}
+      {id==='deck-story'&&<a className="action-secondary story-deck-more" href={text['deck-story'].moreLink.href} target="_blank" rel="noopener noreferrer"><span>{text['deck-story'].moreLink.label}</span></a>}
     </div>
     {guide&&<RingGuide close={()=>setGuide(false)}/>}
   </ScenePage>;

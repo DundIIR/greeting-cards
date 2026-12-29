@@ -2,7 +2,7 @@ import source from '../../content/winter-tavern.json' with { type: 'json' };
 import { cardConfig as card, type SceneId } from './config.ts';
 
 export type Fragment = string | { quote: string } | { em: string };
-export type Beat = { kicker: string; title: string; body: Fragment[]; action: string };
+export type Beat = { kicker?: string; title: string; body: Fragment[]; action: string };
 
 type Substitutions = Readonly<Record<string, string | number>>;
 const facts: Substitutions = {
@@ -35,7 +35,7 @@ export const templates = source;
 export const greeting = resolveTree(source);
 export const copy = Object.fromEntries(card.scenes.map(({ id }) => {
   const scene = greeting.scenes[id];
-  const beat: Beat = { kicker: scene.kicker, title: scene.title, body: scene.description, action: scene.action };
+  const beat: Beat = { kicker: 'kicker' in scene ? scene.kicker : undefined, title: scene.title, body: scene.description, action: scene.action };
   return [id, beat];
 })) as Record<SceneId, Beat>;
 

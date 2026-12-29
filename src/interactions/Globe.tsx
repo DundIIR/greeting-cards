@@ -1,15 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Star, usePaintId, useReducedMotion, vars } from './shared';
+import { Star, usePaintId, useReducedMotion } from './shared';
 import type { GateProps } from './shared';
 import { greeting } from '../scenes/copy';
+import { advanceSnow, advanceBonus, addBonus, createBonus, createSnow, liftExtraSnow, shakeSnow, snowOpacity, SNOW_COUNT, COMPACT_SNOW_COUNT, BONUS_SNOW_COUNT, COMPACT_BONUS_COUNT, MAX_SNOW_SHAKES } from './globe-snow';
 const text = greeting.scenes.globe.interaction;
 
-const flakes = Array.from({ length: 27 }, (_, i) => ({
-  x: 83 + ((i * 37 + 7) % 142),
-  y: 25 + ((i * 29 + 12) % 129),
-  radius: 0.7 + (i % 4) * 0.26,
-  speed: 5 + (i % 5) * 0.8,
-}));
 export function SnowGlobe({
   revealed = false,
   compact = false,
@@ -20,8 +15,47 @@ export function SnowGlobe({
   const reduced = useReducedMotion(),
     id = usePaintId();
   const instant = revealed || initiallyReady;
-  const [settled, setSettled] = useState(instant),
-    [burst, setBurst] = useState(0);
+  const [settled, setSettled] = useState(instant);
+  const baseCount = compact ? COMPACT_SNOW_COUNT : SNOW_COUNT;
+  const layerSize = compact ? COMPACT_BONUS_COUNT : BONUS_SNOW_COUNT;
+  const [initialParticles] = useState(() => createSnow(baseCount + layerSize * MAX_SNOW_SHAKES));
+  const particleRef = useRef<ReturnType<typeof createSnow>|null>(null);
+  const bonusGroups = useRef<(SVGGElement|null)[]>([]);
+  const bonus = useRef(createBonus());
+  const snowNodes = useRef<(SVGCircleElement|null)[]>([]);
+  const turbulence = useRef(0);
+  const elapsed = useRef(0);
+  useEffect(() => {
+    if (reduced) {
+      bonus.current = createBonus();
+      bonusGroups.current.forEach(group => group?.setAttribute('opacity', '0'));
+      return;
+    }
+    const particles = particleRef.current ??= initialParticles.map(p=>({...p}));
+    let frame=0, previous=0;
+    const tick=(timestamp:number)=>{
+      const dt=previous===0?0:Math.min(.05,(timestamp-previous)/1000);
+      previous=timestamp;
+      elapsed.current+=dt;
+      const previousBonus=bonus.current;
+      bonus.current=advanceBonus(previousBonus,dt);
+      const active=particles.slice(0,baseCount+bonus.current.count*layerSize);
+      turbulence.current=advanceSnow(active,dt,elapsed.current,turbulence.current);
+      bonus.current.visibility.forEach((value,i)=>{
+        if(value!==previousBonus.visibility[i])bonusGroups.current[i]?.setAttribute('opacity',value.toFixed(3));
+      });
+      active.forEach((p,i)=>{
+        const node=snowNodes.current[i];
+        if(!node)return;
+        node.setAttribute('cx',(155+p.x).toFixed(2));
+        node.setAttribute('cy',(93+p.y).toFixed(2));
+        node.setAttribute('opacity',snowOpacity(p,turbulence.current).toFixed(2));
+      });
+      frame=requestAnimationFrame(tick);
+    };
+    frame=requestAnimationFrame(tick);
+    return ()=>cancelAnimationFrame(frame);
+  },[initialParticles,baseCount,layerSize,reduced]);
   const finished = useRef(instant),
     cb = useRef({ onReady, effect });
   useLayoutEffect(() => {
@@ -39,11 +73,18 @@ export function SnowGlobe({
     return () => clearTimeout(t);
   }, [reduced]);
   const onTap = () => {
-    if (!finished.current) {
-      finish();
-      return;
+    if (!finished.current) finish();
+    if (!reduced) {
+      const particles = particleRef.current ??= initialParticles.map(p=>({...p}));
+      const previousCount=bonus.current.count;
+      bonus.current=addBonus(bonus.current);
+      if(bonus.current.count>previousCount){
+        const start=baseCount+previousCount*layerSize;
+        liftExtraSnow(particles.slice(start,start+layerSize));
+      }
+      shakeSnow(particles.slice(0,baseCount+bonus.current.count*layerSize));
+      turbulence.current=1;
     }
-    setBurst((n) => n + 1);
     effect?.('magic');
   };
   return (
@@ -65,7 +106,7 @@ export function SnowGlobe({
         onClick={onTap}
       >
         <svg
-          viewBox="0 0 310 218"
+          viewBox={compact?"0 0 310 218":"65 8 180 204"}
           preserveAspectRatio="xMidYMid meet"
           aria-hidden="true"
         >
@@ -128,31 +169,20 @@ export function SnowGlobe({
                 height="164"
                 preserveAspectRatio="xMidYMid slice"
               />
-              <g key={burst} className={burst ? 'gc-globe__gust' : ''}>
-                {flakes.map((f, i) => (
-                  <g
-                    key={i}
-                    style={vars({
-                      '--i': i,
-                      '--vx': (i % 2 ? 1 : -1) * (11 + ((i * 3) % 29)) + 'px',
-                      '--vy': -8 - ((i * 11) % 24) + 'px',
-                    })}
-                    className="gc-globe__drift"
-                  >
-                    <circle
-                      className="gc-globe__flake"
-                      cx={f.x}
-                      cy={f.y}
-                      r={f.radius}
-                      fill={i % 3 ? '#fbf2df' : '#f0ca85'}
-                      opacity={0.5 + (i % 4) * 0.13}
-                      style={vars({
-                        '--speed': f.speed + 's',
-                        '--delay': -i * 0.67 + 's',
-                      })}
-                    />
-                  </g>
-                ))}
+              <g className="gc-globe__snow">
+                {initialParticles.slice(0,baseCount).map((p,i)=><circle key={i} ref={node=>{snowNodes.current[i]=node;}}
+                  className="gc-globe__flake" cx={155+p.x} cy={93+p.y} r={p.radius}
+                  fill={p.gold?'#f0ca85':'#fbf2df'} opacity={snowOpacity(p,0)} />)}
+                <g className="gc-globe__bonus">
+                  {Array.from({length:MAX_SNOW_SHAKES},(_,layer)=>{
+                    const start=baseCount+layer*layerSize;
+                    return <g key={layer} className="gc-globe__bonus-layer" ref={node=>{bonusGroups.current[layer]=node;}} opacity="0">
+                      {initialParticles.slice(start,start+layerSize).map((p,i)=><circle key={i} ref={node=>{snowNodes.current[start+i]=node;}}
+                        className="gc-globe__flake" cx={155+p.x} cy={93+p.y} r={p.radius}
+                        fill={p.gold?'#f0ca85':'#fbf2df'} opacity={snowOpacity(p,0)} />)}
+                    </g>;
+                  })}
+                </g>
               </g>
               <image
                 className="gc-globe__interior"

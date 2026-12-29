@@ -19,7 +19,7 @@ import type { CardConfig, Progress, SceneContentProps } from "./engine/types";
 import { transition, type Action } from "./engine/progress";
 import { createSession } from "./engine/session";
 import { prepareDiceDeparture } from "./engine/dice-departure";
-import { canReturnToBookmarks, returnToBookmarks } from "./scenes/bookmarks";
+import { canReturnToBookmarks, returnToBookmarks, storyBack } from "./scenes/bookmarks";
 import { previewAt } from "./engine/preview";
 import { greeting } from "./scenes/copy";
 
@@ -224,7 +224,7 @@ function CardStage({
     setReplay((k) => k + 1);
   };
   const back = () => {
-    dispatch({ type: "back", from: scene.id });
+    setP((old) => storyBack(card, old, scene.id));
   };
   const openDice = () => {
     const result = session.checkpoint((old) => prepareDiceDeparture(card, old, scene.id));

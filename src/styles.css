@@ -369,12 +369,8 @@ html.card-lock .shell-tools {
   height: min(188px, max(44px, 100cqh));
 }
 .scene-page .gc-globe__stage svg {
-  height: min(240px, max(52px, calc(100cqh - 30px)));
+  height: min(375px, max(52px, calc(100cqh - 30px)));
 }
-.scene-page .gc-unique .gc-globe__stage svg {
-  height: min(104px, max(40px, calc(100cqh - 103px)));
-}
-.scene-page .gc-unique { padding: 0; }
 @media (max-height: 570px) {
   .scene-reading { padding-top: 5px; }
   .scene-page:not(.scene-page--cover) .scene-title { font-size: 29px; }
@@ -413,7 +409,7 @@ html.card-lock .shell-tools {
 .scene-page[data-has-visual=true]:not(.scene-page--cover) {
   --story-stage-min: max(36dvh, calc(max(14px, var(--page-safe-top, 0px)) + 182px));
 }
-.scene-page.scene-page:is([data-scene=die],[data-scene=globe],[data-scene=unique],[data-scene=vitality]) {
+.scene-page.scene-page:is([data-scene=die],[data-scene=globe],[data-scene=vitality]) {
   --story-stage-min: max(41dvh, calc(max(14px, var(--page-safe-top, 0px)) + 208px));
 }
 .scene-page:not(.scene-page--cover) .scene-stage {
@@ -455,7 +451,7 @@ html.card-lock .shell-tools {
   .scene-page[data-has-visual=true]:not(.scene-page--cover) {
     --story-stage-min: max(34dvh, calc(max(14px, var(--page-safe-top, 0px)) + 151px));
   }
-  .scene-page.scene-page:is([data-scene=die],[data-scene=globe],[data-scene=unique],[data-scene=vitality]) {
+  .scene-page.scene-page:is([data-scene=die],[data-scene=globe],[data-scene=vitality]) {
     --story-stage-min: max(40dvh, calc(max(14px, var(--page-safe-top, 0px)) + 208px));
   }
 }

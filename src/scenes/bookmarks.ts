@@ -17,3 +17,10 @@ export function returnToBookmarks(card: CardConfig, p: Progress, from: string): 
     data: { ...p.data, replaying: false, archiveReturn: false },
   };
 }
+/** Back from an archive visit returns to its source, not a story neighbour. */
+export function storyBack(card: CardConfig, p: Progress, from: string): Progress {
+  if (p.sceneId !== from) return p;
+  return card.slug === "winter-tavern" && isArchiveVisit(p)
+    ? returnToBookmarks(card, p, from)
+    : transition(card, p, { type: "back", from });
+}

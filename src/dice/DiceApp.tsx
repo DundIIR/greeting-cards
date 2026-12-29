@@ -15,7 +15,7 @@ export interface DiceAppProps {
 }
 type PanelKind = 'history' | 'combo' | 'd20' | 'note' | 'result';
 type D20Mode = 'single' | 'advantage' | 'disadvantage';
-type IconName = 'fast' | 'sound' | 'mute' | 'journal' | 'close' | 'repeat' | 'plus' | 'minus' | 'chevron' | 'check' | 'snow' | 'stack' | 'pair' | 'percent';
+type IconName = 'back' | 'fast' | 'sound' | 'mute' | 'journal' | 'close' | 'repeat' | 'plus' | 'minus' | 'chevron' | 'check' | 'snow' | 'stack' | 'pair' | 'percent';
 
 const SAMPLE: Record<DieKind,number> = {d4:4,d6:6,d8:8,d10:0,percent:30,d12:12,d20:20};
 const MATERIAL: Record<DieKind,string> = t.materials;
@@ -28,6 +28,7 @@ const MODE_LABEL: Record<D20Mode,string> = {single:t.d20.modes.single.title,adva
 
 function Icon({name,size=21}: {name:IconName,size?:number}) {
   const paths: Record<IconName,ReactNode> = {
+    back: <path d="m11 5-7 7 7 7M4 12h16"/>,
     fast: <path className="dice-fast-glyph" d="M13.5 2.5 5.2 13h6.1l-1 8.5 8.5-11h-6.1z"/>, 
     sound: <><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></>,
     mute: <><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="m16 9 5 6m0-6-5 6"/></>,
@@ -117,11 +118,11 @@ function Counter({label,value,min=-99,max=99,onChange}: {label:string,value:numb
     </div>
   </div>;
 }
-function ClaimGift({onClaim,onUnwrap}: {onClaim:()=>void,onUnwrap:()=>void}) {
+function ClaimGift({onClaim,onUnwrap,onReturn}: {onClaim:()=>void,onUnwrap:()=>void,onReturn?:()=>void}) {
   const [unwrapped,setUnwrapped]=useState(false);
   const unwrap=()=>{if(unwrapped)return;onUnwrap();setUnwrapped(true);};
   return <main className="dice-page dice-claim">
-    <div className="dice-claim-top"><span>{t.claim.caption}</span></div>
+    <div className="dice-claim-top">{onReturn&&<IconButton icon="back" className="dice-return-button" label={t.app.returnToStory} onClick={onReturn}/>}<span>{t.claim.caption}</span></div>
     <div className={'dice-claim-art'+(unwrapped?' dice-claim-art--open':'')}>
       <button type="button" className="dice-pouch" onClick={unwrap} disabled={unwrapped} aria-label={t.claim.closed.pouchLabel}>
         <img src={ASSET+'art/dice-pouch.webp'} alt={t.claim.closed.pouchAlt} draggable={false}/>
@@ -137,7 +138,7 @@ function ClaimGift({onClaim,onUnwrap}: {onClaim:()=>void,onUnwrap:()=>void}) {
   </main>;
 }
 
-export default function DiceApp({fromGreeting,onReceived}: DiceAppProps) {
+export default function DiceApp({fromGreeting,onReceived,onReturn}: DiceAppProps) {
   const isPreview=isDicePreview();
   const store=diceStore;
   const [state,setState]=useState(()=>store.getDiceState());
@@ -275,14 +276,15 @@ export default function DiceApp({fromGreeting,onReceived}: DiceAppProps) {
   const moveTitle=(event:PointerEvent<HTMLButtonElement>)=>{
     const start=titleStart.current;if(start&&Math.hypot(event.clientX-start.x,event.clientY-start.y)>10)clearTitleTimer();
   };
-  if(acquired)return <ClaimGift onClaim={claim} onUnwrap={()=>{setDiceAudioEnabled(sound);playDiceEffect('claim');}}/>;
+  if(acquired)return <ClaimGift onReturn={onReturn} onClaim={claim} onUnwrap={()=>{setDiceAudioEnabled(sound);playDiceEffect('claim');}}/>;
 
   const shown=current&&!rolling?current:null;
   const critical=shown&&effectId===shown.id?shown.natural:undefined;
   const resultRows=(r:RollResult)=>r.faces.map((f,i)=><div className={'dice-result-row'+(f.selected===false?' dice-result-row--discarded':'')} key={i}><span>{DIE_LABELS[f.kind]} <small>{MATERIAL[f.kind]}</small></span><strong>{formatFace(f.kind,f.face)}{f.kind==='d10'&&f.face===0&&f.value===10?' → 10':''}</strong>{f.selected===true&&<Icon name="check" size={16}/>}</div>);
   return <main className="dice-page dice-table">
     <h1 className="dice-page-title">{t.app.title}</h1>
-    <header className="dice-topbar">
+    <header className={"dice-topbar"+(onReturn?" dice-topbar--return":"")}>
+      {onReturn&&<IconButton icon="back" className="dice-return-button" label={t.app.returnToStory} onClick={onReturn}/> }
       <button type="button" className="dice-wordmark" aria-label={t.app.title} onPointerDown={startTitle} onPointerMove={moveTitle} onPointerUp={clearTitleTimer} onPointerLeave={clearTitleTimer} onPointerCancel={clearTitleTimer} onClick={e=>{if(e.detail===0)setPanel('note');}}>
         <span className="dice-wordmark-title">{t.app.title}</span><span>{t.app.subtitle}</span>
       </button>

@@ -16,6 +16,8 @@ export interface CardConfig {
   title: string;
   theme: string;
   scenes: readonly SceneDef[];
+  /** Stable migrations for removed scenes in older saved stories. */
+  sceneAliases?: Readonly<Record<string, string>>;
 }
 export interface Progress {
   sceneId: string;

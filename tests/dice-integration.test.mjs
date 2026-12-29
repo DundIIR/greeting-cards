@@ -4,7 +4,7 @@ import { cardConfig } from "../src/scenes/config.ts";
 import { fresh, transition, storageKey, unpack } from "../src/engine/progress.ts";
 import { createSession } from "../src/engine/session.ts";
 import { prepareDiceDeparture } from "../src/engine/dice-departure.ts";
-import { diceOrigin } from "../src/dice/origin.ts";
+import { diceOrigin, tavernArrival, cleanDiceEntry } from "../src/dice/origin.ts";
 const card=cardConfig;
 const next=(p)=>transition(card,p,{type:"next",from:p.sceneId});
 function reach(id) {
@@ -70,9 +70,9 @@ test("direct dice opens independently; origin links are allowlisted, base-safe a
   assert.equal(diceOrigin("?from=winter-tavern&separate=1","/").separate,true);
   assert.equal(diceOrigin("?from=winter-tavern&preview=1","/",true).preview,true);
   assert.equal(diceOrigin("?from=winter-tavern&preview=1","/",false).preview,false);
-  assert.equal(diceOrigin("?preview=1","/",true).preview,false);
+  assert.equal(diceOrigin("?preview=1","/",true).preview,true);
 });
-import { canReturnToBookmarks, returnToBookmarks } from "../src/scenes/bookmarks.ts";
+import { canReturnToBookmarks, returnToBookmarks, storyBack } from "../src/scenes/bookmarks.ts";
 import { createDiceStore, DICE_STORAGE_KEY } from "../src/dice/storage.ts";
 import { roll, single } from "../src/dice/model.ts";
 test("bookmark icon is accessible only for completed replay/archive; return clears both modes without losing gifts",()=>{
@@ -112,4 +112,32 @@ test("development preview dice claim, rolls, mute and clearing never affect actu
   assert.equal(normal.getDiceState().history.length,1);
   assert.equal(preview.getDiceState().history.length,0);
   assert.equal(createDiceStore(api,true).getDiceState().settings.sound,false);
+});
+test("temporary return needs a fresh same-origin tavern navigation, and entry URL is sanitized",()=>{
+  const base="/sub/", page="https://example.test/sub/dice/?from=winter-tavern", ref="https://example.test/sub/cards/winter-tavern/";
+  assert.equal(tavernArrival("?from=winter-tavern",base,false,page,ref,"navigate"),true);
+  assert.equal(tavernArrival("?from=winter-tavern",base,false,page,ref,"reload"),false);
+  assert.equal(tavernArrival("?from=winter-tavern",base,false,page,"","navigate"),false);
+  assert.equal(tavernArrival("?from=winter-tavern",base,false,page,"https://other.test/sub/cards/winter-tavern/","navigate"),false);
+  assert.equal(tavernArrival("?from=winter-tavern&separate=1",base,false,page,ref,"navigate"),false);
+  assert.equal(cleanDiceEntry(page,false).href,"https://example.test/sub/dice/");
+  assert.equal(cleanDiceEntry(page+"&preview=1",true).href,"https://example.test/sub/dice/?preview=1");
+  assert.equal(cleanDiceEntry(page+"&preview=1",false).href,"https://example.test/sub/dice/");
+});
+
+test("back returns to bookmarks only when opened from archive; regular story and replay go back normally",()=>{
+  for(const [id,previous] of [["deck-story","edition"],["globe","riddle"],["die","vitality"]]){
+    const normal=reach(id);
+    assert.equal(storyBack(card,normal,id).sceneId,previous);
+    const finished=reach("keepsakes");
+    const archive={...transition(card,finished,{type:"go",id}),data:{archiveReturn:true,hp:18}};
+    const back=storyBack(card,archive,id);
+    assert.equal(back.sceneId,"keepsakes");
+    assert.equal(back.data.archiveReturn,false);
+    assert.equal(back.data.hp,18);
+    assert.deepEqual(back.gifts,finished.gifts);
+    assert.equal(storyBack(card,archive,"wishes"),archive);
+    const replay={...archive,data:{replaying:true,archiveReturn:false}};
+    assert.equal(storyBack(card,replay,id).sceneId,previous);
+  }
 });

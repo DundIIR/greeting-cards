@@ -1,6 +1,4 @@
 import { useState } from 'react';
-import { SnowGlobe } from './Globe';
-import type { Effects } from './shared';
 import { Sprig, Star, usePaintId, WinterFlake } from './shared';
 import { greeting, templates, formatCopy } from '../scenes/copy';
 const text = greeting.scenes;
@@ -218,30 +216,6 @@ export function WinterDeck() {
           </g>
         </svg>
       </button>
-    </div>
-  );
-}
-
-export function UniqueSeal({ serial, total, effect }: EditionProps & Effects) {
-  return (
-    <div className="gc-art gc-unique">
-      <SnowGlobe revealed compact effect={effect} />
-      <div
-        className="gc-unique__border"
-        role="img"
-        aria-label={formatCopy(templates.scenes.unique.interaction.accessibleLabel,{serial,total})}
-      >
-        <span>✦</span>
-        <div className="gc-unique__number">
-          <i>
-            {serial} / {total}
-          </i>
-          <b>
-            1 <em>/</em> 1
-          </b>
-        </div>
-        <small>{text.unique.interaction.caption}</small>
-      </div>
     </div>
   );
 }

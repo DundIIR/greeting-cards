@@ -33,8 +33,10 @@ export function unpack(card: CardConfig, raw: string | null): Progress {
       return fresh(card);
     const p = e.progress,
       sound = typeof p.sound === "boolean" ? p.sound : true;
-    let max = idx(card, p.furthestId),
-      current = idx(card, p.sceneId);
+    const restoredId = (id: unknown) =>
+      typeof id === "string" && card.sceneAliases && Object.hasOwn(card.sceneAliases, id) ? card.sceneAliases[id] : id;
+    let max = idx(card, restoredId(p.furthestId)),
+      current = idx(card, restoredId(p.sceneId));
     if (max < 0 || current < 0) return fresh(card, sound);
     const listed = names(p.gifts),
       flags = names(p.flags);

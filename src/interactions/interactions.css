@@ -219,94 +219,6 @@
 .gc-deck--turned .gc-deck__box {
   transform: rotate(5deg) scaleX(0.97);
 }
-.gc-unique {
-  padding: 8px 0;
-}
-.gc-unique__border {
-  display: grid;
-  place-items: center;
-  position: relative;
-  min-width: 170px;
-  max-width: 88%;
-  padding: 9px 24px 12px;
-  color: #edcf96;
-  border: 1px solid #bd975d;
-  outline: 1px solid #897052;
-  outline-offset: -5px;
-  background: linear-gradient(135deg, #493522, #251d18);
-  text-align: center;
-}
-.gc-unique__border::before,
-.gc-unique__border::after {
-  content: '✧';
-  position: absolute;
-  inset: 50% auto auto 7px;
-  transform: translateY(-50%);
-  font-size: 10px;
-  color: #b29b6d;
-}
-.gc-unique__border::after {
-  left: auto;
-  right: 7px;
-}
-.gc-unique__border > span {
-  font-size: 10px;
-  line-height: 15px;
-}
-.gc-unique__number {
-  position: relative;
-  display: grid;
-  place-items: center;
-  min-height: 44px;
-  width: 100%;
-  font-family: Georgia, serif;
-}
-.gc-unique__number i,
-.gc-unique__number b {
-  grid-area: 1/1;
-  font-weight: 400;
-  font-style: normal;
-}
-.gc-unique__number i {
-  font-size: 21px;
-  animation: gc-previous 2s both;
-}
-.gc-unique__number b {
-  font-size: 38px;
-  letter-spacing: 0.07em;
-  animation: gc-unique 2.45s both;
-}
-.gc-unique__number em {
-  font-size: 0.64em;
-  font-style: normal;
-  color: #b79969;
-}
-.gc-unique__border small {
-  font-size: 13px;
-  font-style: italic;
-  line-height: 1.5;
-  animation: gc-unique 2.45s both;
-}
-@keyframes gc-previous {
-  0%,
-  55% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-@keyframes gc-unique {
-  0%,
-  62% {
-    opacity: 0;
-    transform: translateY(2px);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
 .gc-globe__stage {
   overflow: hidden;
   isolation: isolate;
@@ -343,12 +255,6 @@
 }
 .gc-globe--reveal .gc-globe__base {
   animation: gc-plinth 4.65s both;
-}
-.gc-globe__flake {
-  animation: gc-fall var(--speed) var(--delay) linear infinite;
-}
-.gc-globe__gust .gc-globe__drift {
-  animation: gc-stir 1.65s ease-out both;
 }
 @keyframes gc-pullback {
   0% {
@@ -394,36 +300,6 @@
     opacity: 1;
   }
 }
-@keyframes gc-fall {
-  0% {
-    transform: translate(-3px, -12px);
-    opacity: 0;
-  }
-  18% {
-    opacity: 0.78;
-  }
-  78% {
-    opacity: 0.8;
-  }
-  100% {
-    transform: translate(4px, 16px);
-    opacity: 0;
-  }
-}
-@keyframes gc-stir {
-  0% {
-    transform: translate(0, 0);
-  }
-  31% {
-    transform: translate(var(--vx), var(--vy));
-  }
-  69% {
-    transform: translate(calc(var(--vx) * -0.23), calc(var(--vy) * 0.25));
-  }
-  100% {
-    transform: translate(0, 0);
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .gc-art *,
   .gc-art *::before,
@@ -436,24 +312,11 @@
   .gc-ring--up .gc-ring__mote {
     opacity: 0.33;
   }
-  .gc-globe--reveal .gc-globe__interior,
-  .gc-unique__number i {
+  .gc-globe--reveal .gc-globe__interior {
     opacity: 0;
-  }
-  .gc-globe__flake {
-    animation: none !important;
-  }
-  .gc-globe__gust .gc-globe__drift:nth-child(3n) {
-    transform: translate(4px, -3px);
   }
 }
 
-.gc-unique {
-  gap: 0;
-}
-.gc-unique .gc-globe {
-  margin-bottom: -2px;
-}
 .gc-globe--compact .gc-globe__stage {
   width: min(155px, 100%);
 }
@@ -463,17 +326,6 @@
 .gc-globe--compact .gc-globe__hint {
   display: none;
 }
-.gc-unique__border {
-  min-width: 156px;
-  padding-block: 4px 7px;
-}
-.gc-unique__border > span {
-  line-height: 11px;
-}
-.gc-unique__number {
-  min-height: 38px;
-}
-
 /* The room is detailed: keep the short payoff readable over its windows and wood. */
 .gc-die__result {
   position: relative;

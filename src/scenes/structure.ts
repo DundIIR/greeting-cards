@@ -7,7 +7,7 @@ export const winterStructure = {
   scenes: [
     { id: 'threshold' },
     { id: 'guest' },
-    { id: 'letter', requires: 'letter-open' },
+    { id: 'letter' },
     { id: 'pact' },
     { id: 'parcel-i', unlockGift: 'ring' },
     { id: 'ring', requires: 'levitated' },
@@ -21,7 +21,6 @@ export const winterStructure = {
     { id: 'deck-story' },
     { id: 'riddle' },
     { id: 'globe', requires: 'globe-revealed' },
-    { id: 'unique' },
     { id: 'wishes' },
     { id: 'keepsakes' },
   ],

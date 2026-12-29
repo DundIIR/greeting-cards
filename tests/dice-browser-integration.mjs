@@ -200,7 +200,9 @@ async function run() {
     const giftPage = context.waitForEvent("page");
     await p.getByRole("button", { name: "Забрать набор дайсов" }).tap();
     p = await giftPage;
-    await p.waitForURL(/\/dice\/\?from=winter-tavern/);
+    await p.locator(".dice-claim").waitFor();
+    assert.equal(new URL(p.url()).search, "");
+    assert.equal(await p.locator(".dice-return-button").count(), 1);
     assert.ok(!original.isClosed());
     assert.equal(original.url(), cardURL);
     await scene(original, "parcel-iii");
@@ -258,6 +260,17 @@ async function run() {
       await mute.tap();
       assert.equal((await state(p, diceKey)).settings.sound, false);
     }
+    assert.equal(await p.locator(".dice-return-button").count(), 0);
+    // A reload cleared the return. Open the companion again from the tavern.
+    await original.locator(".shell-tool--back").tap();
+    await scene(original, "die");
+    await original.getByRole("button", { name: "Забрать набор дайсов" }).waitFor();
+    await original.waitForTimeout(500);
+    const freshDice = context.waitForEvent("page");
+    await original.getByRole("button", { name: "Забрать набор дайсов" }).tap();
+    await p.close();
+    p = await freshDice;
+    await p.locator(".dice-return-button").waitFor();
     await p.getByRole("button", { name: "Вернуться к приключению" }).tap();
     await p.waitForURL(/winter-tavern\/\?resume=dice/);
     await resume(p);
@@ -280,7 +293,7 @@ async function run() {
     await scene(p, "edition");
     assert.match(
       await p.locator(".gc-art.gc-seal").getAttribute("aria-label"),
-      /065\s+из\s+500/,
+      /0?65\s+из\s+500/,
     );
     await tap(p, "edition");
     await scene(p, "deck-story");
@@ -293,15 +306,12 @@ async function run() {
       .first()
       .waitFor({ timeout: 15000 });
     await tap(p, "globe");
-    await scene(p, "unique");
-    await tap(p, "unique");
     await scene(p, "wishes");
     await tap(p, "wishes");
     await scene(p, "keepsakes");
     assert.equal((await state(p, cardKey)).progress.completed, true);
     // New native header bookmark control must be available only after completion.
     for (const [name, id] of [
-      [/Ещё один бросок D20/i, "die"],
       [/История колоды/i, "deck-story"],
       [/Посидеть у снежного шара/i, "globe"],
     ]) {
@@ -348,7 +358,7 @@ async function run() {
     await resume(p);
     await scene(p, "keepsakes");
     report.checks.push(
-      "automatic forced D20, new dice tab leaves original card alive; optional claim once across reload; first offer after third roll; dismiss persists; checkpoint at sealed parcel III, dice state isolated; 065 and final bookmark",
+      "automatic forced D20, new dice tab leaves original card alive; optional claim once across reload; first offer after third roll; dismiss persists; checkpoint at sealed parcel III, dice state isolated; 65 and final bookmark",
     );
   } finally {
     await context.close();
