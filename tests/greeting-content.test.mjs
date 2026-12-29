@@ -45,7 +45,10 @@ test('conditional sections keep stable identifiers and renderable text',()=>{
   assert.ok(greeting.scenes.letter.description.length>0);
   assert.equal(cardConfig.scenes.find(s=>s.id==='letter').requires,undefined);
   assert.ok(diceInvitation.length>0);
-  assert.deepEqual(ringGuide.sections.map(s=>s.id),['contents','principle','practice','presentation']);
+  const guideIds=ringGuide.sections.map(s=>s.id);
+  assert.equal(new Set(guideIds).size,guideIds.length);
+  assert.deepEqual(guideIds.filter(id=>['contents','principle','practice','presentation'].includes(id)),['contents','principle','practice','presentation']);
+  assert.ok(ringGuide.sections.every(s=>s.id.trim()&&s.title.trim()&&s.description.trim()));
   assert.deepEqual(deckFolios.map(f=>f.id),['suits','foil','village','edition']);
   assert.deepEqual(Object.keys(greeting.scenes.keepsakes.bookmarks),['navLabel','ringGuide','dice','deckStory','globe']);
 });

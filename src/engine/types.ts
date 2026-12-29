@@ -26,6 +26,10 @@ export interface Progress {
   flags: string[];
   data: Record<string, DataValue>;
   completed: boolean;
+  /** Permanent reward access is independent of the current playthrough. */
+  bookmarksUnlocked: boolean;
+  /** Browsing rewards must never unlock story gates or overwrite the active run. */
+  archiveScene?: "keepsakes" | "deck-story" | "globe";
   sound: boolean;
 }
 export interface SceneContentProps {

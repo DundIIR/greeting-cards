@@ -10,6 +10,7 @@ export const fresh = (card: CardConfig, sound = true): Progress => ({
   flags: [],
   data: {},
   completed: false,
+  bookmarksUnlocked: false,
   sound,
 });
 const record = (v: unknown): v is Record<string, unknown> =>
@@ -62,6 +63,11 @@ export function unpack(card: CardConfig, raw: string | null): Progress {
             .filter(([k, v]) => validKey(k) && !k.startsWith("page:") && safeValue(v)),
         ) as Record<string, DataValue>)
       : {};
+    const completed = p.completed === true && max === card.scenes.length - 1;
+    const bookmarksUnlocked = p.bookmarksUnlocked === true || completed;
+    const archiveScene = bookmarksUnlocked && card.slug === 'winter-tavern' &&
+      (p.archiveScene === 'keepsakes' || p.archiveScene === 'deck-story' || p.archiveScene === 'globe')
+      ? p.archiveScene : undefined;
     return {
       sceneId: card.scenes[current].id,
       furthestId: card.scenes[max].id,
@@ -69,7 +75,9 @@ export function unpack(card: CardConfig, raw: string | null): Progress {
       flags,
       data,
       sound,
-      completed: p.completed === true && max === card.scenes.length - 1,
+      completed,
+      bookmarksUnlocked,
+      ...(archiveScene ? {archiveScene} : {}),
     };
   } catch {
     return fresh(card);
@@ -135,6 +143,7 @@ export function transition(
         sceneId: id,
         furthestId: n > high ? id : p.furthestId,
         completed: p.completed || n === card.scenes.length - 1,
+        bookmarksUnlocked: p.bookmarksUnlocked || p.completed || n === card.scenes.length - 1,
         data:
           n === card.scenes.length - 1
             ? { ...p.data, replaying: false, archiveReturn: false }
@@ -170,20 +179,7 @@ export function transition(
     case "sound":
       return p.sound === action.value ? p : { ...p, sound: action.value };
     case "replay":
-      return p.completed
-        ? {
-            ...p,
-            sceneId: card.scenes[0].id,
-            data: {
-              ...Object.fromEntries(
-                Object.entries(p.data).filter(([key]) => !key.startsWith("page:")),
-              ),
-              replaying: true,
-              archiveReturn: false,
-            },
-          }
-        : fresh(card, p.sound);
     case "reset":
-      return fresh(card, p.sound);
+      return { ...fresh(card), bookmarksUnlocked: p.bookmarksUnlocked || p.completed };
   }
 }

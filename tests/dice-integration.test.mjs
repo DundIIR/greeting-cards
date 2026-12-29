@@ -72,32 +72,36 @@ test("direct dice opens independently; origin links are allowlisted, base-safe a
   assert.equal(diceOrigin("?from=winter-tavern&preview=1","/",false).preview,false);
   assert.equal(diceOrigin("?preview=1","/",true).preview,true);
 });
-import { canReturnToBookmarks, returnToBookmarks, storyBack } from "../src/scenes/bookmarks.ts";
+import { canReturnToBookmarks, returnToBookmarks, storyBack, storyView, openBookmark, visibleScene } from "../src/scenes/bookmarks.ts";
 import { createDiceStore, DICE_STORAGE_KEY } from "../src/dice/storage.ts";
 import { roll, single } from "../src/dice/model.ts";
-test("bookmark icon is accessible only for completed replay/archive; return clears both modes without losing gifts",()=>{
+test("bookmarks unlock permanently, but neither a reset nor visiting archives bypasses story gates",()=>{
   const die=reach("die");
   assert.equal(canReturnToBookmarks(card,die),false);
   assert.equal(returnToBookmarks(card,die,"die"),die);
   const finished=reach("keepsakes");
-  assert.equal(canReturnToBookmarks(card,finished),false);
-  const replay=transition(card,finished,{type:"replay"});
-  assert.equal(replay.sceneId,"threshold");
-  assert.equal(canReturnToBookmarks(card,replay),true);
-  assert.equal(returnToBookmarks(card,replay,"die"),replay);
-  const returned=returnToBookmarks(card,replay,"threshold");
-  assert.equal(returned.sceneId,"keepsakes");
-  assert.equal(returned.data.replaying,false);
-  assert.equal(returned.data.archiveReturn,false);
-  assert.deepEqual(returned.gifts,finished.gifts);
-  for(const id of ["deck-story","die","globe"]){
-    const archive={...transition(card,finished,{type:"go",id}),data:{archiveReturn:true,hp:18}};
-    assert.equal(canReturnToBookmarks(card,archive),true);
-    const back=returnToBookmarks(card,archive,id);
-    assert.equal(back.sceneId,"keepsakes");
-    assert.equal(back.data.archiveReturn,false);
-    assert.equal(back.data.hp,18);
+  assert.equal(canReturnToBookmarks(card,finished),true);
+  const reset=transition(card,finished,{type:"reset"});
+  assert.deepEqual(reset,{...fresh(card),bookmarksUnlocked:true});
+  assert.equal(canReturnToBookmarks(card,reset),true);
+  assert.equal(returnToBookmarks(card,reset,"die"),reset);
+  const archive=returnToBookmarks(card,reset,"threshold");
+  assert.equal(visibleScene(archive),"keepsakes");
+  assert.equal(archive.sceneId,"threshold");
+  assert.equal(prepareDiceDeparture(card,archive,"keepsakes"),archive);
+  assert.deepEqual(archive.gifts,[]);
+  for(const id of ["deck-story","globe"]){
+    const opened=openBookmark(card,archive,id);
+    assert.equal(storyView(opened).sceneId,id);
+    if(id==="globe")assert.ok(storyView(opened).flags.includes("globe-revealed"));
+    assert.deepEqual(opened.flags,[]);
+    const returned=storyBack(card,opened,id);
+    assert.deepEqual(returned,archive);
+    assert.deepEqual(storyBack(card,returned,"keepsakes"),reset);
   }
+  const reloaded=unpack(card,JSON.stringify({v:1,cardId:card.id,progress:archive}));
+  assert.deepEqual(reloaded,archive);
+  assert.deepEqual(transition(card,reloaded,{type:"reset"}),reset);
 });
 test("development preview dice claim, rolls, mute and clearing never affect actual gift or history",()=>{
   const mem=new Map(),api=()=>({getItem:k=>mem.get(k)??null,setItem:(k,v)=>mem.set(k,v)});
@@ -125,19 +129,15 @@ test("temporary return needs a fresh same-origin tavern navigation, and entry UR
   assert.equal(cleanDiceEntry(page+"&preview=1",false).href,"https://example.test/sub/dice/");
 });
 
-test("back returns to bookmarks only when opened from archive; regular story and replay go back normally",()=>{
+test("back returns to bookmarks only when opened from archive; regular story goes back normally",()=>{
   for(const [id,previous] of [["deck-story","edition"],["globe","riddle"],["die","vitality"]]){
     const normal=reach(id);
     assert.equal(storyBack(card,normal,id).sceneId,previous);
+    if(id==="die")continue;
     const finished=reach("keepsakes");
-    const archive={...transition(card,finished,{type:"go",id}),data:{archiveReturn:true,hp:18}};
-    const back=storyBack(card,archive,id);
-    assert.equal(back.sceneId,"keepsakes");
-    assert.equal(back.data.archiveReturn,false);
-    assert.equal(back.data.hp,18);
-    assert.deepEqual(back.gifts,finished.gifts);
+    const archive=openBookmark(card,finished,id);
+    assert.equal(visibleScene(storyBack(card,archive,id)),"keepsakes");
     assert.equal(storyBack(card,archive,"wishes"),archive);
-    const replay={...archive,data:{replaying:true,archiveReturn:false}};
-    assert.equal(storyBack(card,replay,id).sceneId,previous);
+    assert.deepEqual(archive.gifts,finished.gifts);
   }
 });

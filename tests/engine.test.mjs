@@ -113,20 +113,21 @@ test("no state pollution from invalid or oversized arbitrary data", () => {
     assert.equal(run(p, { type: "data", key, value: "x" }), p);
   assert.equal(run(p, { type: "data", key: "hp", value: Infinity }), p);
 });
-test("completed replay retains all unlocked gifts and bookmarks, explicit reset does not", () => {
-  const p = run(
-    start(),
-    n("door"),
-    n("parcel"),
-    { type: "mark", id: "tried" },
-    n("ring"),
-  );
-  const playback = run(p, { type: "replay" });
-  assert.equal(playback.sceneId, "door");
-  assert.deepEqual(playback.gifts, ["one"]);
-  assert.equal(playback.data.replaying, true);
-  assert.equal(run(playback, { type: "go", id: "end" }).sceneId, "end");
-  assert.deepEqual(run(p, { type: "reset" }).gifts, []);
+test("reset clears the entire current run and preserves only permanent bookmark access", () => {
+  const p = run(start(), n("door"), n("parcel"), {type:"mark",id:"tried"}, n("ring"),
+    {type:"data",key:"hp",value:17}, {type:"sound",value:false});
+  assert.equal(p.completed,true);
+  for(const type of ["replay","reset"]) {
+    const reset = run(p,{type});
+    assert.deepEqual(reset,{...fresh(card),bookmarksUnlocked:true});
+    assert.equal(run(reset,{type:"go",id:"end"}),reset);
+  }
+  assert.deepEqual(run(start(),{type:"reset"}),fresh(card));
+  const legacy={...p};delete legacy.bookmarksUnlocked;
+  const restored=unpack(card,JSON.stringify({v:1,cardId:card.id,progress:legacy}));
+  assert.equal(restored.bookmarksUnlocked,true);
+  const reset=run(restored,{type:"reset"});
+  assert.deepEqual(unpack(card,JSON.stringify({v:1,cardId:card.id,progress:reset})),reset);
 });
 import { isCarryover } from "../src/engine/gesture-fence.ts";
 test("spatial double tap cannot activate newly exposed page or unsealed letter, but HP and deliberate touches work", () => {
@@ -208,12 +209,12 @@ test("legacy narrative leaf positions are ignored; Back only moves one logical s
   assert.equal(run(restored,n("ring")),restored);
   assert.equal(run(restored,{type:"mark",id:"tried"},n("ring")).completed,true);
 });
-test("sound is enabled by default, but an explicitly stored mute survives reload and replay", () => {
+test("sound is enabled by default, stored mute survives reload; full reset restores default", () => {
   const mem = new Map();
   const api = () => ({ getItem: (key) => mem.get(key) ?? null, setItem: (key,value) => mem.set(key,value) });
   assert.equal(readProgress(card,api).sound,true);
   const muted=run(start(),{type:"sound",value:false});
   persist(card,muted,api);
   assert.equal(readProgress(card,api).sound,false);
-  assert.equal(run(muted,{type:"reset"}).sound,false);
+  assert.equal(run(muted,{type:"reset"}).sound,true);
 });

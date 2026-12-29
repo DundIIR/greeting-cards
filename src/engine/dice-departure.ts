@@ -4,7 +4,9 @@ import type { CardConfig, Progress } from "./types.ts";
 /** A digital gift is optional. Only the two approved card actions can make a
  * checkpoint. Advancing beyond the lucky die must NOT confirm parcel III. */
 export function prepareDiceDeparture(card: CardConfig, progress: Progress, from: string): Progress | null {
-  if (card.slug !== "winter-tavern" || progress.sceneId !== from) return null;
+  if (card.slug !== "winter-tavern") return null;
+  if (progress.archiveScene) return progress.archiveScene === "keepsakes" && from === "keepsakes" && progress.bookmarksUnlocked ? progress : null;
+  if (progress.sceneId !== from) return null;
   if (from === "keepsakes") return progress.completed ? progress : null;
   if (from !== "die" || !progress.flags.includes("rolled")) return null;
   if (progress.completed && progress.data.archiveReturn === true) {

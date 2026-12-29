@@ -112,7 +112,7 @@ function ActiveScene({scene, progress, next, go, restart, mark, setData, effect,
   const flag=(name:string)=>progress.flags.includes(name);
   const inArchive=isArchiveVisit(progress);
   const showGuide=()=>{effect('paper');setGuide(true);};
-  const archive=(target:string)=>{setData('archiveReturn',true);go(target);};
+  const archive=(target:string)=>go(target);
   const advance=()=>{
     if(inArchive) return;
     if(departure.current!==undefined)return;

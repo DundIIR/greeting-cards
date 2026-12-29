@@ -12,5 +12,7 @@ export function previewAt(card: CardConfig, id: string, p: Progress): Progress {
     flags: prev.flatMap((s) => (s.requires ? [s.requires] : [])),
     data: {},
     completed: i === card.scenes.length - 1,
+    bookmarksUnlocked: i === card.scenes.length - 1,
+    archiveScene: undefined,
   };
 }

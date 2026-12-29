@@ -19,7 +19,7 @@ import type { CardConfig, Progress, SceneContentProps } from "./engine/types";
 import { transition, type Action } from "./engine/progress";
 import { createSession } from "./engine/session";
 import { prepareDiceDeparture } from "./engine/dice-departure";
-import { canReturnToBookmarks, returnToBookmarks, storyBack } from "./scenes/bookmarks";
+import { canReturnToBookmarks, returnToBookmarks, storyBack, storyView, openBookmark, visibleScene } from "./scenes/bookmarks";
 import { previewAt } from "./engine/preview";
 import { greeting } from "./scenes/copy";
 
@@ -87,7 +87,7 @@ function CardStage({
     createSession(card, store, debug, (saved: Progress) => {
       if (import.meta.env.DEV && debug && params.get("scene"))
         return previewAt(card, params.get("scene")!, saved);
-      if (!debug && saved.completed && saved.data.replaying !== true)
+      if (!debug && saved.completed && !saved.archiveScene && saved.data.replaying !== true)
         return {
           ...saved,
           sceneId: card.scenes.at(-1)!.id,
@@ -96,11 +96,12 @@ function CardStage({
       return saved;
     }),
   );
-  const p = useSyncExternalStore(session.subscribe, session.snapshot);
+  const run = useSyncExternalStore(session.subscribe, session.snapshot);
+  const p = storyView(run);
   const setP = session.apply;
   const [resume, setResume] = useState(
     () =>
-      (!debug || returningDice) &&
+      !run.archiveScene && (!debug || returningDice) &&
       (returningDice || !p.completed || p.data.replaying === true) &&
       p.furthestId !== card.scenes[0].id,
   );
@@ -153,7 +154,7 @@ function CardStage({
     lastTap.current = tap;
   };
   const dispatch = useCallback(
-    (a: Action) => setP((old) => transition(card, old, a)),
+    (a: Action) => setP((old) => old.archiveScene && a.type !== "sound" && a.type !== "reset" ? old : transition(card, old, a)),
     [card, setP],
   );
   useEffect(() => {
@@ -220,9 +221,15 @@ function CardStage({
   const restart = () => {
     clearResumeMarker(true);
     setResume(false);
-    setP((old) => transition(card, old, { type: old.completed ? "replay" : "reset" }));
+    setP((old) => transition(card, old, { type: "reset" }));
     setReplay((k) => k + 1);
   };
+  const showBookmarks = () => {
+    setResume(false);
+    clearResumeMarker();
+    setP((old) => returnToBookmarks(card, old, visibleScene(old)));
+  };
+  const bookmarkAction = canReturnToBookmarks(card, run) ? showBookmarks : undefined;
   const back = () => {
     setP((old) => storyBack(card, old, scene.id));
   };
@@ -239,9 +246,10 @@ function CardStage({
   );
   return (
     <div style={{ display: "contents" }} onClickCapture={guard} onTouchEndCapture={e => { if(e.touches.length===0 && e.changedTouches.length===1) armSound(e.nativeEvent); }}>
-      {resume &&
+      {resume && !run.archiveScene &&
       (returningDice || !p.completed || p.data.replaying === true) &&
       p.furthestId !== card.scenes[0].id ? (
+        <StoryShell labels={labels.header} onBookmarks={bookmarkAction} sound={p.sound} soundAvailable={soundAvailable} onSound={toggle}>
         <main className="gc-station">
           <span aria-hidden="true" className="gc-seal">
             ✧
@@ -268,11 +276,12 @@ function CardStage({
             {labels.resume.restartAction}
           </button>
         </main>
+        </StoryShell>
       ) : (
         <StoryShell
           labels={labels.header}
           onBack={index > 0 ? back : undefined}
-          onBookmarks={canReturnToBookmarks(card, p) ? () => setP((old) => returnToBookmarks(card, old, scene.id)) : undefined}
+          onBookmarks={bookmarkAction}
           sound={p.sound}
           soundAvailable={soundAvailable}
           onSound={toggle}
@@ -283,7 +292,7 @@ function CardStage({
             progress={p}
             next={() => dispatch({ type: "next", from: scene.id })}
             back={back}
-            go={(id) => dispatch({ type: "go", id })}
+            go={(id) => setP((old) => visibleScene(old) === "keepsakes" ? openBookmark(card, old, id) : transition(card, old, {type:"go",id}))}
             restart={restart}
             mark={(id) => dispatch({ type: "mark", id })}
             setData={(key, value) => dispatch({ type: "data", key, value })}
